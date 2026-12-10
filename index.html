@@ -193,9 +193,12 @@
         }
 
         /* Hero section */
+        /* The headline sets the measure: the block is as wide as its one line, and the email line below runs
+           exactly edge to edge with it, so headline and form read as a single column */
         .hero {
             text-align: center;
-            max-width: 900px;
+            width: fit-content;
+            max-width: 100%;
             margin: 0 auto;
             animation: fadeInUp 1s ease-out;
         }
@@ -216,7 +219,7 @@
             display: flex;
             align-items: center;
             gap: 1.25rem;
-            width: min(380px, 100%);
+            width: 100%;   /* the headline's width (see .hero) */
             margin: 0 auto;
             border-bottom: 1px solid rgba(243, 239, 234, 0.35);
             transition: border-color 0.3s ease;
@@ -228,6 +231,7 @@
 
         .email-input {
             flex: 1;
+            width: 0;   /* no built-in width of its own, so the headline alone sets the column's width */
             min-width: 0;
             min-height: 44px;
             padding: 0.6rem 0;
@@ -333,11 +337,15 @@
 
         /* Headline: one line over the wool */
         .headline {
-            font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+            /* The one display line, a clear step above the 16px of the form (a perfect fourth, 1.33x, on a
+               phone; nearer 1.75x on a large screen), growing smoothly with the screen: 18px at 375px wide,
+               about 25px on a 1440px laptop, 28px from about 1900px. Larger type wants tighter tracking and leading. */
+            font-size: clamp(1.125rem, 0.97rem + 0.65vw, 1.75rem);
             font-weight: 400;
-            line-height: 1.4;
-            letter-spacing: 0.01em;
-            margin: 0 auto 1.25rem;   /* the field's own padding adds about 14px, so this reads as one block with the form */
+            line-height: 1.25;
+            letter-spacing: -0.005em;
+            text-wrap: balance;   /* if it must break on the narrowest phones, two even lines, not one word alone */
+            margin: 0 auto 0.75em;   /* in em, so the gap grows with the headline; the field's padding adds about 14px */
             color: var(--chalk-beige);
             opacity: 0;
             animation: fadeIn 1.6s ease-out 0.3s forwards;
@@ -357,9 +365,11 @@
             flex-wrap: wrap;   /* the narrowest phones: wrap whole words, never break one */
             justify-content: center;
             row-gap: 0.6em;
-            margin: 2rem auto 0;
-            font-size: 0.8rem;
-            letter-spacing: 0.14em;
+            margin: 1.75rem auto 0;
+            /* a caption: 10px, below the button's 12.8px and above the readout's 9px; small capitals need
+               more tracking to stay legible, so it opens up from the button's 0.14em to 0.22em */
+            font-size: 0.625rem;
+            letter-spacing: 0.22em;
             text-transform: uppercase;
             color: var(--chalk-beige);
             opacity: 0.75;   /* fades in with the form */
