@@ -74,9 +74,11 @@
         }
 
         /* What the cloth is, read off the live render, under the Manifesto link */
+        /* bottom right, like the label on a cloth sample. It sits just above the footer, or level with
+           the footer's last line where the screen is wide enough to share the row (set by the script below) */
         .cloth-readout {
-            position: fixed;
-            top: 6.25rem;
+            position: absolute;
+            bottom: calc(var(--foot-h, 6rem) + 1.75rem);
             right: 4.5rem;
             z-index: 10;
             text-align: right;
@@ -426,17 +428,20 @@
 
         @media (max-width: 768px) {
             .cloth-readout {
-                top: 5rem;
                 right: 2.75rem;
             }
         }
 
-        /* wide screens: in the bottom-right corner, like the label on a cloth sample, apart from the Manifesto link */
+        /* wide screens: level with the footer's last line */
         @media (min-width: 960px) {
             .cloth-readout {
-                top: auto;
                 bottom: 3.5rem;
             }
+        }
+
+        /* never over the form or the label; on a short screen it simply stays away */
+        .cloth-readout.crowded {
+            visibility: hidden;
         }
 
         /* phones on their side: no room above the line */
@@ -523,6 +528,17 @@
                 cursor.textContent = latest.cursor ? 'Cursor ' + latest.cursor.map(num).join(', ') : 'Press the cloth';
                 box.classList.add('on');
             };
+            // sit above the footer, and step aside if the form is too close
+            const foot = document.querySelector('.company'), form = document.querySelector('.after-headline');
+            const place = () => {
+                if (foot) document.documentElement.style.setProperty('--foot-h', foot.offsetHeight + 'px');
+                box.classList.remove('crowded');
+                if (form && box.getBoundingClientRect().top < form.getBoundingClientRect().bottom + 24) box.classList.add('crowded');
+            };
+            place();
+            addEventListener('resize', place);
+            document.fonts && document.fonts.ready.then(place);
+            document.addEventListener('animationend', place); // the page slides up as it fades in, so measure again once it has landed
             // at most about eight updates a second, always ending on the latest value; the cursor line follows the pointer
             cloth.addEventListener('cloth', (e) => {
                 latest = e.detail;
