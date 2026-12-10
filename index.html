@@ -3,19 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>hanns</title>
-    <meta name="description" content="A new era of textile manufacturing. Building robots that handle fabric, in London.">
+    <title>hanns · A new era of textile manufacturing</title>
+    <meta name="description" content="Hanns builds robots that handle fabric, for local, made-to-order textile manufacturing. A new era of textile manufacturing, from London.">
+    <link rel="canonical" href="https://hanns.ai/">
+    <meta name="theme-color" content="#1f1e1d">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://hanns.ai/">
-    <meta property="og:title" content="hanns">
-    <meta property="og:description" content="A new era of textile manufacturing. Building robots that handle fabric, in London.">
+    <meta property="og:site_name" content="hanns">
+    <meta property="og:locale" content="en_GB">
+    <meta property="og:title" content="hanns · A new era of textile manufacturing">
+    <meta property="og:description" content="Hanns builds robots that handle fabric, for local, made-to-order textile manufacturing. A new era of textile manufacturing, from London.">
     <meta property="og:image" content="https://hanns.ai/og.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="hanns. over dark herringbone wool">
     <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Hanns Technologies Ltd",
+        "alternateName": "hanns",
+        "url": "https://hanns.ai/",
+        "logo": "https://hanns.ai/apple-touch-icon.png",
+        "description": "Robots that handle fabric, for local, made-to-order textile manufacturing.",
+        "email": "hello@hanns.ai",
+        "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "21 Oxford Street",
+            "addressLocality": "Eddington",
+            "postalCode": "RG17 0EU",
+            "addressCountry": "GB"
+        }
+    }
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * {
@@ -97,6 +120,27 @@
             opacity: 1;
         }
 
+        /* the pointer's position on the cloth, set like a machine's position readout: signed, fixed width,
+           axis letters fainter than the figures. Off the cloth it holds the last position, dimmed. */
+        .coords {
+            white-space: pre;
+            transition: opacity 0.6s ease;
+        }
+
+        .coords.idle {
+            opacity: 0.7;
+        }
+
+        .coords i {
+            font-style: normal;
+            opacity: 0.6;
+            margin-right: 0.35em;
+        }
+
+        .coords b {
+            font-weight: inherit;
+        }
+
         .nav-link:hover,
         .nav-link:focus-visible {
             opacity: 1;
@@ -113,6 +157,13 @@
             font-weight: 600;
             letter-spacing: -0.02em;
             color: var(--chalk-beige);
+            text-decoration: none;
+            pointer-events: auto;
+        }
+
+        .logo:focus-visible {
+            outline: 1px solid var(--chalk-beige);
+            outline-offset: 6px;
         }
 
         .logo::after {
@@ -221,12 +272,28 @@
             opacity: 0.7;
         }
 
+        /* The button says "Thank you"; this line is read aloud by screen readers and is shown only for an
+           error, under the email line, without moving anything */
+        .waitlist-form {
+            position: relative;
+        }
+
         .status {
+            position: absolute;
+            top: calc(100% + 0.5rem);
+            left: 0;
+            width: 100%;
             font-size: 0.8rem;
+            text-align: left;
             color: var(--bone-white);
-            margin-top: 1rem;
-            opacity: 0;
-            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        .status:not(.error) {
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
         }
 
         @keyframes fadeIn {
@@ -464,7 +531,7 @@
 
     <!-- Navigation -->
     <nav>
-        <div class="logo">hanns</div>
+        <a class="logo" href="./">hanns</a>
         <a class="nav-link" href="manifesto.html">Manifesto</a>
     </nav>
 
@@ -472,7 +539,7 @@
         <p>Milled worsted &middot; <span data-lay></span></p>
         <p>2/2 herringbone &middot; graphite</p>
         <p>Flatness <span data-flat></span></p>
-        <p data-cursor>Press the cloth</p>
+        <p class="coords" data-cursor></p>
     </div>
 
     <!-- Main content -->
@@ -489,11 +556,8 @@
                     required
                 />
                 <button type="submit" class="submit-btn">Hear first <span aria-hidden="true">&rarr;</span></button>
+                <div class="status" id="status" role="status"></div>
             </form>
-
-            <div class="status" id="status" style="display: none;">
-                Thank you. We'll be in touch.
-            </div>
 
             <ul class="label">
                 <li>Local</li>
@@ -519,13 +583,35 @@
             const cursor = box.querySelector('[data-cursor]');
             // with reduced motion the cloth is a still picture and does not answer a touch, so don't invite one
             if (matchMedia('(prefers-reduced-motion: reduce)').matches) cursor.hidden = true;
-            const num = (v) => (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(1); // a true minus sign
-            let latest = null, timer = 0;
+            // +04.9 / \u221205.5: always signed (a true minus sign), two figures before the point, so the line never jitters
+            const num = (v) => (v < 0 ? '\u2212' : '+') + Math.abs(v).toFixed(1).padStart(4, '0');
+            const shown = [0, 0, 0], target = [0, 0, 0];
+            let latest = null, timer = 0, ticking = false;
+            const draw = () => {
+                cursor.innerHTML = ['X', 'Y', 'Z'].map((a, k) => `<i>${a}</i><b>${num(shown[k])}</b>`).join('   ');
+            };
+            const tick = () => { // the figures run to the new position over a few frames, as a machine readout does
+                let moving = false;
+                for (let k = 0; k < 3; k++) {
+                    const d = target[k] - shown[k];
+                    shown[k] = Math.abs(d) < 0.05 ? target[k] : shown[k] + d * 0.3;
+                    moving = moving || shown[k] !== target[k];
+                }
+                draw();
+                ticking = moving && requestAnimationFrame(tick);
+            };
+            draw();
+            cursor.classList.add('idle');
             const show = () => {
                 timer = 0;
                 lay.textContent = latest.lay;
                 flat.textContent = latest.flatness.toFixed(4);
-                cursor.textContent = latest.cursor ? 'Cursor ' + latest.cursor.map(num).join(', ') : 'Press the cloth';
+                cursor.classList.toggle('idle', !latest.cursor);
+                if (latest.cursor) {
+                    // shown in a frame turned to face the viewer (half a turn about the vertical), so moving right reads as +X
+                    target[0] = -latest.cursor[0]; target[1] = latest.cursor[1]; target[2] = -latest.cursor[2];
+                    if (!ticking) ticking = requestAnimationFrame(tick);
+                }
                 box.classList.add('on');
             };
             // sit above the footer, and step aside if the form is too close
@@ -580,8 +666,8 @@
                 // Since mode is 'no-cors', we won't get a readable response
                 // but the request will go through
                 
-                // Show success message
-                status.style.display = 'block';
+                // the button is the confirmation; the status line is read aloud, not shown
+                status.classList.remove('error');
                 status.textContent = `Thank you. We'll be in touch.`;
                 button.textContent = 'Thank you';
                 event.target.querySelector('.email-input').value = '';
@@ -590,19 +676,20 @@
                 setTimeout(() => {
                     button.innerHTML = 'Hear first <span aria-hidden="true">&rarr;</span>';
                     button.disabled = false;
-                    status.style.display = 'none';
+                    status.textContent = '';
                 }, 5000);
                 
             } catch (error) {
                 console.error('Error:', error);
-                status.style.display = 'block';
+                status.classList.add('error');
                 status.textContent = 'Something went wrong. Please try again.';
                 button.innerHTML = 'Hear first <span aria-hidden="true">&rarr;</span>';
                 button.disabled = false;
                 
                 setTimeout(() => {
-                    status.style.display = 'none';
-                }, 3000);
+                    status.classList.remove('error');
+                    status.textContent = '';
+                }, 4000);
             }
         }
 
