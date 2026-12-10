@@ -86,14 +86,30 @@
     const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; };
     const yarnP = (f) => { const d = Math.abs(f - 0.5) / 0.52; return d >= 1 ? 0 : Math.pow(1 - d * d, 0.4); };
     const hgt = new Float32Array(S * S), alb = new Uint8Array(S * S * 4);
+    // 2/2 herringbone: the twill turns every 8 ends with a clean break, not a pointed chevron. At each turn
+    // the end is the opposite of its neighbour on every pick, which draws the crisp cut line of a real
+    // herringbone. warpUp[cj][ci]: end ci is over pick cj.
+    const md = (a, n) => ((a % n) + n) % n;
+    const warpUp = [];
+    for (let cj = 0; cj < NT; cj++) {
+      warpUp.push([]);
+      for (let ci = 0; ci < NT; ci++) warpUp[cj].push(md((ci >> 3) & 1 ? cj - ci + 1 : cj + ci, 4) < 2);
+    }
+    // where a float sits within its run (a run is one to three threads long; most are two), so each float arches once
+    const run = (isWarp, ci, cj) => {
+      const at = (k) => (isWarp ? warpUp[md(k, NT)][ci] : !warpUp[cj][md(k, NT)]);
+      const i = isWarp ? cj : ci; let a = i, b = i;
+      while (a > i - 4 && at(a - 1)) a--;
+      while (b < i + 4 && at(b + 1)) b++;
+      return [i - a, b - a + 1];
+    };
+    const arch = (pos, len, f) => 0.55 + 0.45 * Math.pow(Math.sin((Math.PI * (pos + f)) / len), 0.6);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const ci = Math.floor(x / T), cj = Math.floor(y / T);
-      const dir = (ci >> 3) & 1 ? -1 : 1; // herringbone: the twill turns every 8 ends
-      const ph = (((dir * ci + cj) % 4) + 4) % 4;
       const fx = ((x % T) + 0.5) / T, fy = ((y % T) + 0.5) / T;
       let aw, af;
-      if (ph < 2) { aw = 0.55 + 0.45 * Math.pow(Math.sin((Math.PI * (ph + fy)) / 2), 0.6); af = 0.3; }
-      else { const k = ph - 2; af = 0.55 + 0.45 * Math.pow(Math.sin((Math.PI * (k + (dir > 0 ? fx : 1 - fx))) / 2), 0.6); aw = 0.3; }
+      if (warpUp[cj][ci]) { const [p, l] = run(true, ci, cj); aw = arch(p, l, fy); af = 0.3; }
+      else { const [p, l] = run(false, ci, cj); af = arch(p, l, fx); aw = 0.3; }
       const hw = aw * yarnP(fx), hf = af * yarnP(fy);
       const isWarp = hw >= hf, h = Math.max(hw, hf), o = y * S + x;
       hgt[o] = h;

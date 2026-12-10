@@ -254,13 +254,19 @@
         .label {
             list-style: none;
             display: flex;
+            flex-wrap: wrap;   /* the narrowest phones: wrap whole words, never break one */
             justify-content: center;
+            row-gap: 0.6em;
             margin: 2rem auto 0;
             font-size: 0.8rem;
             letter-spacing: 0.14em;
             text-transform: uppercase;
             color: var(--bone-white);
             opacity: 0.75;   /* fades in with the form */
+        }
+
+        .label li {
+            white-space: nowrap;
         }
 
         .label li + li::before {
@@ -272,6 +278,13 @@
             background: var(--bracken-brown);
             vertical-align: 0.2em;
             margin: 0 1.1em;
+        }
+
+        /* phones: a little less air round the dots, so the three words fit on one line */
+        @media (max-width: 480px) {
+            .label li + li::before {
+                margin: 0 0.8em;
+            }
         }
 
         .after-headline {
@@ -480,6 +493,7 @@
             <ul class="label">
                 <li>Local</li>
                 <li>Made to order</li>
+                <li>Responsive</li>
             </ul>
 
             </div>
