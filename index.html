@@ -6,10 +6,10 @@
     <title>Hanns</title>
     <meta name="description" content="A new era of textile manufacturing.">
     <script>
-        // PROTOTYPE: pick the opening with ?hero=eras|steps|shift
+        // PROTOTYPE: pick the opening with ?hero=cities|everywhere|shift
         (function () {
             var h = new URLSearchParams(location.search).get('hero');
-            document.documentElement.dataset.hero = ['eras', 'steps', 'shift'].indexOf(h) >= 0 ? h : 'eras';
+            document.documentElement.dataset.hero = ['cities', 'everywhere', 'shift'].indexOf(h) >= 0 ? h : 'cities';
         })();
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -347,8 +347,8 @@
 
         /* PROTOTYPE: show one opening at a time */
         .hero-v { display: none; }
-        html[data-hero="eras"] .hero-v[data-v="eras"],
-        html[data-hero="steps"] .hero-v[data-v="steps"] { display: inline-grid; }
+        html[data-hero="cities"] .hero-v[data-v="cities"],
+        html[data-hero="everywhere"] .hero-v[data-v="everywhere"] { display: inline-grid; }
         html[data-hero="shift"] .hero-v[data-v="shift"] { display: block; }
 
         .shift-line {
@@ -584,20 +584,20 @@
     <div class="container">
         <div class="hero">
             <h1 class="visually-hidden">Hanns: a new era of textile manufacturing</h1>
-            <!-- PROTOTYPE: three openings to compare with ?hero=eras|steps|shift; the PR keeps one -->
-            <ol class="shifts hero-v" data-v="eras" aria-label="Where clothes have been made, and what comes next">
-                <li><span class="year">1100</span><span class="stage">Guild</span></li>
-                <li><span class="year">1760</span><span class="stage">Mill</span></li>
-                <li><span class="year">1900</span><span class="stage">Factory</span></li>
-                <li><span class="year">1970</span><span class="stage">Offshore</span></li>
+            <!-- PROTOTYPE: openings to compare with ?hero=cities|everywhere|shift; the PR keeps one -->
+            <ol class="shifts hero-v" data-v="cities" aria-label="Where the world's clothes have been made, and where next">
+                <li><span class="year">1830</span><span class="stage">Manchester</span></li>
+                <li><span class="year">1910</span><span class="stage">New York</span></li>
+                <li><span class="year">1975</span><span class="stage">Hong Kong</span></li>
+                <li><span class="year">2020</span><span class="stage">Guangzhou</span></li>
                 <li class="open"><span class="year" aria-label="next"></span><span class="stage"></span></li>
             </ol>
-            <ol class="shifts hero-v" data-v="steps" aria-label="Stages of making that machines took over, and what comes next">
-                <li><span class="year">1764</span><span class="stage">Spinning</span></li>
-                <li><span class="year">1785</span><span class="stage">Weaving</span></li>
-                <li><span class="year">1846</span><span class="stage">Sewing</span></li>
-                <li><span class="year">1969</span><span class="stage">Cutting</span></li>
-                <li class="open"><span class="year" aria-label="next"></span><span class="stage"></span></li>
+            <ol class="shifts hero-v" data-v="everywhere" aria-label="Where the world's clothes have been made, and where next">
+                <li><span class="year">1830</span><span class="stage">Manchester</span></li>
+                <li><span class="year">1910</span><span class="stage">New York</span></li>
+                <li><span class="year">1975</span><span class="stage">Hong Kong</span></li>
+                <li><span class="year">2020</span><span class="stage">Guangzhou</span></li>
+                <li class="open"><span class="year" aria-label="next"></span><span class="stage">Everywhere</span></li>
             </ol>
             <p class="shift-line hero-v" data-v="shift">The twelfth shift.</p>
 
