@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>hanns · A new era of textile manufacturing</title>
-    <meta name="description" content="Hanns builds robots that handle fabric, for local, made-to-order textile manufacturing. A new era of textile manufacturing, from London.">
+    <title>hanns · The new era of textile manufacturing</title>
+    <meta name="description" content="Hanns builds robots that handle fabric, for local, made-to-order textile manufacturing. The new era of textile manufacturing, from London.">
     <link rel="canonical" href="https://hanns.ai/">
     <meta name="theme-color" content="#1f1e1d">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -13,8 +13,8 @@
     <meta property="og:url" content="https://hanns.ai/">
     <meta property="og:site_name" content="hanns">
     <meta property="og:locale" content="en_GB">
-    <meta property="og:title" content="hanns · A new era of textile manufacturing">
-    <meta property="og:description" content="Hanns builds robots that handle fabric, for local, made-to-order textile manufacturing. A new era of textile manufacturing, from London.">
+    <meta property="og:title" content="hanns · The new era of textile manufacturing">
+    <meta property="og:description" content="Hanns builds robots that handle fabric, for local, made-to-order textile manufacturing. The new era of textile manufacturing, from London.">
     <meta property="og:image" content="https://hanns.ai/og.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -337,10 +337,10 @@
 
         /* Headline: one line over the wool */
         .headline {
-            /* The one display line, a clear step above the 16px of the form (a perfect fourth, 1.33x, on a
-               phone; nearer 1.75x on a large screen), growing smoothly with the screen: 18px at 375px wide,
-               about 25px on a 1440px laptop, 28px from about 1900px. Larger type wants tighter tracking and leading. */
-            font-size: clamp(1.125rem, 0.97rem + 0.65vw, 1.75rem);
+            /* The one display line, a step above the 16px of the form, growing smoothly with the screen:
+               17px on phones (the most that keeps it on one line at 375px wide), about 25px on a 1440px
+               laptop, 28px from about 1900px. Larger type wants tighter tracking and leading. */
+            font-size: clamp(1.0625rem, 0.87rem + 0.75vw, 1.75rem);
             font-weight: 400;
             line-height: 1.25;
             letter-spacing: -0.005em;
@@ -558,6 +558,15 @@
                 display: none;
             }
         }
+
+        /* Phones: just the line, the form and the label over the cloth. The readout and the contact line
+           stay on larger screens; the company line keeps the privacy notice next to the form. */
+        @media (max-width: 768px) {
+            .cloth-readout,
+            .company p:first-child {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -586,7 +595,7 @@
     <!-- Main content -->
     <div class="container">
         <div class="hero">
-            <h1 class="headline">A new era of textile manufacturing.</h1>
+            <h1 class="headline">The new era of textile manufacturing.</h1>
             <div class="after-headline">
 
             <form class="waitlist-form" data-source="hanns-landing" onsubmit="handleSubmit(event)">
