@@ -407,7 +407,7 @@
             user-select: none;
         }
 
-        /* Two words under the line, set like a woven label; the dot is the logo's */
+        /* Four words under the line, set like a woven label; the dot is the logo's */
         .label {
             list-style: none;
             display: flex;
@@ -439,10 +439,25 @@
             margin: 0 1.1em;
         }
 
-        /* phones: a little less air round the dots, so the three words fit on one line */
+        /* phones: four words don't fit on one line, so they sit two and two, with no dot starting the
+           second line, and a little less air round the dots */
         @media (max-width: 480px) {
             .label li + li::before {
                 margin: 0 0.8em;
+            }
+
+            .label::before {
+                content: '';
+                flex-basis: 100%;
+                order: 1;
+            }
+
+            .label li:nth-child(n + 3) {
+                order: 2;
+            }
+
+            .label li:nth-child(3)::before {
+                display: none;
             }
         }
 
@@ -725,6 +740,7 @@
                 <li>Local</li>
                 <li>Made to order</li>
                 <li>Engineered</li>
+                <li>Responsible</li>
             </ul>
 
             </div>
