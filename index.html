@@ -407,7 +407,7 @@
             user-select: none;
         }
 
-        /* Four words under the line, set like a woven label; the dot is the logo's */
+        /* Two words under the line, set like a woven label; the dot is the logo's */
         .label {
             list-style: none;
             display: flex;
@@ -439,25 +439,10 @@
             margin: 0 1.1em;
         }
 
-        /* phones: four words don't fit on one line, so they sit two and two, with no dot starting the
-           second line, and a little less air round the dots */
+        /* phones: a little less air round the dots, so the three words fit on one line */
         @media (max-width: 480px) {
             .label li + li::before {
                 margin: 0 0.8em;
-            }
-
-            .label::before {
-                content: '';
-                flex-basis: 100%;
-                order: 1;
-            }
-
-            .label li:nth-child(n + 3) {
-                order: 2;
-            }
-
-            .label li:nth-child(3)::before {
-                display: none;
             }
         }
 
@@ -676,11 +661,26 @@
             }
         }
 
-        /* Phones: just the line, the form and the label over the cloth. The readout and the contact line
-           stay on larger screens; the company line keeps the privacy notice next to the form. */
+        /* Phones: just the line, the form and the label over the cloth. The readout stays on larger
+           screens; the company line, with the email and the privacy notice, shows everywhere. */
         @media (max-width: 768px) {
-            .cloth-readout,
-            .company p:first-child {
+            .cloth-readout {
+                display: none;
+            }
+        }
+
+        /* the company line: on a phone it sits as two lines, the company and then how to reach it,
+           rather than wrapping wherever it runs out and leaving a dot at the end of a line */
+        .foot-part {
+            white-space: nowrap;
+        }
+
+        @media (max-width: 480px) {
+            .foot-part {
+                display: block;
+            }
+
+            .foot-dot {
                 display: none;
             }
         }
@@ -740,7 +740,6 @@
                 <li>Local</li>
                 <li>Made to order</li>
                 <li>Engineered</li>
-                <li>Responsible</li>
             </ul>
 
             </div>
@@ -748,8 +747,7 @@
     </div>
 
     <footer class="company">
-        <p>Brands, mills, makers, and engineers: <a href="mailto:hello@hanns.ai">hello@hanns.ai</a></p>
-        <p>Hanns Technologies Ltd · London · <a href="privacy.html">Privacy</a></p>
+        <p><span class="foot-part">Hanns Technologies Ltd · London</span><span class="foot-dot"> · </span><span class="foot-part"><a href="mailto:hello@hanns.ai">hello@hanns.ai</a> · <a href="privacy.html">Privacy</a></span></p>
     </footer>
 
     <script>
