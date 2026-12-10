@@ -52,12 +52,14 @@
     addEventListener('scroll', () => { if (!free() && scrollY !== RUNWAY) settleSoon(60); }, { passive: true });
     if (vv) vv.addEventListener('resize', () => { if (!zoomed()) settleSoon(250); });   // zoomed back out
     document.addEventListener('focusout', () => settleSoon(300));
-    // at normal size a one-finger drag is for the cloth, so it mustn't scroll the page. This used to be CSS
-    // (touch-action: pinch-zoom), but that also stopped Safari moving around a zoomed-in page, which pinned the
-    // view to the top left. Two fingers (a pinch), any drag once zoomed in, and drags in the form all pass.
+    // at normal size the page never scrolls under a finger: a one-finger drag is for the cloth, wherever it
+    // starts (on the words, a link, the button). The page is only scrollable at all so that Safari shows the
+    // cloth behind its bars. This used to be CSS (touch-action: pinch-zoom), but that also stopped Safari moving
+    // around a zoomed-in page, which pinned the view to the top left. A pinch (two fingers), any drag once
+    // zoomed in, and a drag inside the email field while it's being typed in (moving the caret) all pass.
     document.addEventListener('touchmove', (e) => {
       if (e.touches.length !== 1 || zoomed()) return;
-      if (e.target.closest && e.target.closest('input, textarea, select, button, a')) return;
+      if (e.target === document.activeElement && e.target.matches('input, textarea')) return;
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
     addEventListener('orientationchange', () => settleSoon(300));
