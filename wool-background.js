@@ -565,33 +565,12 @@
     const VP = m4mul(m4persp((38 * Math.PI) / 180, W / H, 1, 400), m4look(eye, target, [0, 1, 0]));
     const focus = Math.hypot(eye[1], eye[2] - 2);
 
-    // ---- where a robot would pick this cloth up ----
-    // Only the cloth in view counts. Relief is height above the broad lie of the cloth (sm, from the occlusion pass).
-    const inView = new Uint8Array(N); // 1: on screen, 2: well inside it
-    for (let k = 0; k < N; k++) {
-      const x = px[k], y = py[k], z = pz[k];
-      const cx = VP[0] * x + VP[4] * y + VP[8] * z + VP[12], cy = VP[1] * x + VP[5] * y + VP[9] * z + VP[13];
-      const cw_ = VP[3] * x + VP[7] * y + VP[11] * z + VP[15];
-      if (cw_ <= 0) continue;
-      const sx = Math.abs(cx / cw_), sy = Math.abs(cy / cw_);
-      inView[k] = sx < 0.75 && sy < 0.7 ? 2 : sx < 0.95 && sy < 0.95 ? 1 : 0;
-    }
-    // pick point: the crest standing highest above its surroundings right now, so a press can move it
-    let lastReport = -1e9;
-    // offset of a parabola's top through three neighbours, and how much higher that top is than the middle one
-    const fit = (l, c, r) => { const d = l - 2 * c + r; if (d >= 0) return [0, 0]; const o = Math.max(-0.5, Math.min(0.5, (l - r) / (2 * d))); return [o, -0.25 * (l - r) * o]; };
-    function peak(k) { // the crest between grid nodes, as x, y (height), z in the cloth's own units
-      const i = k % nx, j = (k - i) / nx;
-      const [fx, hx] = i > 0 && i < nx - 1 ? fit(yT[k - 1], yT[k], yT[k + 1]) : [0, 0];
-      const [fz, hz] = j > 0 && j < nz - 1 ? fit(yT[k - nx], yT[k], yT[k + nx]) : [0, 0];
-      return [px[k] + ox[k] + fx * st, yT[k] + hx + hz, pz[k] + oz[k] + fz * st];
-    }
+    // ---- reported to the page: the lay, seed and flatness, and where the cursor meets the cloth (x, height, z) ----
+    let lastReport = -1e9, wasLive = false;
     function reportCloth() {
-      let best = -1, bv = -1e9;
-      for (let k = 0; k < N; k++) if (inView[k] === 2) { const v = yT[k] - sm[k]; if (v > bv) { bv = v; best = k; } }
+      const on = pointerActive() && hit;
       cvGL.dispatchEvent(new CustomEvent('cloth', { detail: {
-        lay: LAY.replace('classic-', ''), seed: SEED, flatness: flatSum / N,
-        pick: best < 0 ? null : peak(best),
+        lay: LAY.replace('classic-', ''), seed: SEED, flatness: flatSum / N, cursor: on ? [hit.x, hit.y, hit.z] : null,
       } }));
       report = false; lastReport = performance.now();
     }
@@ -619,7 +598,7 @@
         if (h > -1e8 && q[1] <= h) {
           let a = prev, b = tt;
           for (let n = 0; n < 8; n++) { const m = (a + b) / 2, qm = at(m); if (qm[1] <= sampleY(qm[0], qm[2])) b = m; else a = m; }
-          const hp = at(b); return { x: hp[0], z: hp[2] };
+          const hp = at(b); return { x: hp[0], y: hp[1], z: hp[2] };
         }
         prev = tt;
       }
@@ -642,8 +621,9 @@
           if (s0 > 160) { rx *= 160 / s0; rz *= 160 / s0; }
           hvx += (rx - hvx) * 0.35; hvz += (rz - hvz) * 0.35;
         }
-        hit = h;
+        hit = h; report = true;
       } else { hvx *= 0.85; hvz *= 0.85; }
+      if (live !== wasLive) { wasLive = live; report = true; }
       if (contact < 0.005 && energy < 1e-4) return;
       const R2 = RT * RT, sp = Math.hypot(hvx, hvz), ux = sp > 1e-3 ? hvx / sp : 0, uz = sp > 1e-3 ? hvz / sp : 0;
       let en = 0;
