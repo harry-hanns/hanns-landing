@@ -260,12 +260,12 @@
   const F_HEAD = `#version 300 es
   precision highp float;
   in vec3 vP; in vec3 vN; in vec3 vT; in vec3 vB; in vec2 vUv; in float vAo; in float vSh;
-  uniform vec3 uEye; uniform vec3 uL; uniform vec3 uKeyCol; uniform vec3 uFill; uniform float uFocus; uniform float uFocusRange;
+  uniform vec3 uEye; uniform vec3 uL; uniform vec3 uKeyCol; uniform vec3 uFill; uniform float uFocus; uniform float uFocusRange; uniform float uFarCap;
   uniform sampler2D uAlb; uniform float uAvgLift;
   out vec4 outColor;
   float coc() {                                 // wide sharp band, a touch soft up close, falling away quickly into the distance
     float dd = length(uEye - vP) - uFocus;
-    return dd > 0.0 ? smoothstep(10.0, 10.0 + uFocusRange, dd) : 0.6 * smoothstep(10.0, 30.0, -dd);
+    return dd > 0.0 ? min(uFarCap, smoothstep(10.0, 10.0 + uFocusRange, dd)) : 0.6 * smoothstep(10.0, 30.0, -dd);
   }
   ` + F_NOISE + `
   vec3 heather(vec3 c) {                       // tonal blotches and fibre-scale speckle, as in dyed wool
@@ -339,7 +339,7 @@
   const F_POST = `#version 300 es
   precision highp float;
   uniform sampler2D uScene; uniform vec2 uRes; uniform float uMaxR; uniform vec3 uBg; uniform float uSeed;
-  uniform vec4 uQuiet; uniform float uQuietK;
+  uniform vec4 uQuiet; uniform float uQuietK; uniform float uEdgeK;
   out vec4 o;
   float h(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
   void main() {
@@ -363,8 +363,8 @@
     vec2 q = uv - 0.5;
     c *= 1.0 - 0.42 * smoothstep(0.55, 0.0, length(q * vec2(1.0, 1.7)));   // quiet behind the headline
     c *= 1.0 - uQuietK * smoothstep(1.0, 0.0, length((uv - uQuiet.xy) / uQuiet.zw));  // and behind the material readout
-    c *= 1.0 - 0.55 * smoothstep(0.35, 0.85, length(q * vec2(1.1, 1.0)));  // lens vignette
-    c = mix(c, uBg, smoothstep(0.62, 0.95, length(q * vec2(0.95, 1.1))));  // edges into the page
+    c *= 1.0 - mix(0.3, 0.55, uEdgeK) * smoothstep(0.35, 0.85, length(q * vec2(1.1, 1.0)));  // lens vignette, lighter under Safari's bars
+    c = mix(c, uBg, uEdgeK * smoothstep(0.62, 0.95, length(q * vec2(0.95, 1.1))));  // edges into the page
     c += (h(gl_FragCoord.xy + uSeed) - 0.5) * 0.028;                        // film grain
     o = vec4(c, 1.0);
   }`;
@@ -384,13 +384,13 @@
       names.forEach((n) => { u[n] = gl.getUniformLocation(p, n); });
       return { p, u };
     };
-    const shared = ['uVP', 'uShell', 'uEye', 'uL', 'uKeyCol', 'uFill', 'uFocus', 'uFocusRange', 'uAlb', 'uAvgLift'];
+    const shared = ['uVP', 'uShell', 'uEye', 'uL', 'uKeyCol', 'uFill', 'uFocus', 'uFocusRange', 'uFarCap', 'uAlb', 'uAvgLift'];
     const t0 = performance.now();
     const tex = milledTextures(gl);
     return {
       cloth: prog(T_VS, F_FS, shared.concat(['uNH', 'uHair', 'uFleck', 'uFib'])),
       fuzz: prog(T_VS, F_FUZZ, shared.concat(['uFib', 'uLayerT', 'uBend'])),
-      post: prog(F_POST_VS, F_POST, ['uScene', 'uRes', 'uMaxR', 'uBg', 'uSeed', 'uQuiet', 'uQuietK']),
+      post: prog(F_POST_VS, F_POST, ['uScene', 'uRes', 'uMaxR', 'uBg', 'uSeed', 'uQuiet', 'uQuietK', 'uEdgeK']),
       tex, texMs: Math.round(performance.now() - t0), bufs: [], vao: null, fbo: null, fboTex: null, fboDepth: null, emptyVao: gl.createVertexArray(),
     };
   }
@@ -667,6 +667,11 @@
     const eye = [0, 44, -38], target = [0, 0, 8];
     const VP = m4mul(m4persp((38 * Math.PI) / 180, W / H, 1, 400), m4look(eye, target, [0, 1, 0]));
     const focus = Math.hypot(eye[1], eye[2] - 2);
+    // With the runway the far end of the drape sits under Safari's status bar, where full depth of field, the
+    // vignette and the fade into the page left only a dark haze. So on iOS the distance stays nearly sharp, the
+    // vignette is lighter and nothing fades: the cloth reads as cloth right up behind the clock and battery.
+    // ?farcap= overrides the depth-of-field cap, for testing.
+    const FAR_CAP = +(new URLSearchParams(location.search).get('farcap') || (RUNWAY ? 0.15 : 1));
 
     // ---- reported to the page: the lay, seed and flatness, and where the cursor meets the cloth (x, height, z) ----
     let lastReport = -1e9, wasLive = false;
@@ -782,7 +787,7 @@
       gl.uniformMatrix4fv(u.uVP, false, VP);
       gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uL, L);
       gl.uniform3fv(u.uKeyCol, look.key); gl.uniform3fv(u.uFill, look.fill);
-      gl.uniform1f(u.uFocus, focus); gl.uniform1f(u.uFocusRange, 26);
+      gl.uniform1f(u.uFocus, focus); gl.uniform1f(u.uFocusRange, 26); gl.uniform1f(u.uFarCap, FAR_CAP);
       gl.uniform1f(u.uAvgLift, look.avgLift);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FGL.tex.alb); gl.uniform1i(u.uAlb, 0);
     }
@@ -834,7 +839,7 @@
       gl.uniform2f(Q.u.uRes, CW, CH); gl.uniform1f(Q.u.uMaxR, (small ? 7 : 11) * dpr);
       gl.uniform3fv(Q.u.uBg, look.bg);
       gl.uniform1f(Q.u.uSeed, (frameNo * 7.13) % 100);
-      gl.uniform4f(Q.u.uQuiet, quiet.x, quiet.y, quiet.rx, quiet.ry); gl.uniform1f(Q.u.uQuietK, quiet.k);
+      gl.uniform4f(Q.u.uQuiet, quiet.x, quiet.y, quiet.rx, quiet.ry); gl.uniform1f(Q.u.uQuietK, quiet.k); gl.uniform1f(Q.u.uEdgeK, RUNWAY ? 0 : 1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
     }
