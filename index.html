@@ -559,7 +559,7 @@
                     placeholder="your email" aria-label="Email" 
                     required
                 />
-                <button type="submit" class="submit-btn">Hear first <span aria-hidden="true">&rarr;</span></button>
+                <button type="submit" class="submit-btn">Join us <span aria-hidden="true">&rarr;</span></button>
                 <div class="status" id="status" role="status"></div>
             </form>
 
@@ -678,7 +678,7 @@
                 
                 // Reset after a delay
                 setTimeout(() => {
-                    button.innerHTML = 'Hear first <span aria-hidden="true">&rarr;</span>';
+                    button.innerHTML = 'Join us <span aria-hidden="true">&rarr;</span>';
                     button.disabled = false;
                     status.textContent = '';
                 }, 5000);
@@ -687,7 +687,7 @@
                 console.error('Error:', error);
                 status.classList.add('error');
                 status.textContent = 'Something went wrong. Please try again.';
-                button.innerHTML = 'Hear first <span aria-hidden="true">&rarr;</span>';
+                button.innerHTML = 'Join us <span aria-hidden="true">&rarr;</span>';
                 button.disabled = false;
                 
                 setTimeout(() => {
