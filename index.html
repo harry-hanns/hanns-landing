@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>hanns · A new era of textile manufacturing</title>
     <meta name="description" content="Hanns builds robots that handle fabric, for local, made-to-order textile manufacturing. A new era of textile manufacturing, from London.">
     <link rel="canonical" href="https://hanns.ai/">
@@ -500,6 +500,30 @@
             }
         }
 
+        /* viewport-fit=cover lets the cloth run on behind Safari's status bar and toolbar on an iPhone. The
+           safe-area insets (zero on desktop, and wherever the browser keeps its bars outside the page) keep
+           the logo, the footer and the corner marks clear of them. */
+        nav {
+            padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+        }
+
+        .company {
+            padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+        }
+
+        .corner-mark.tl, .corner-mark.tr { top: calc(24px + env(safe-area-inset-top, 0px)); }
+        .corner-mark.bl, .corner-mark.br { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+
+        @media (max-width: 768px) {
+            nav {
+                padding-top: calc(2.5rem + env(safe-area-inset-top, 0px));
+            }
+
+            .company {
+                padding-bottom: calc(2.25rem + env(safe-area-inset-bottom, 0px));
+            }
+        }
+
         /* Corner marks like pattern pieces */
         .corner-marks {
             position: fixed;
@@ -550,10 +574,37 @@
                 height: 22px;
             }
 
-            .corner-mark.tl, .corner-mark.tr { top: 14px; }
-            .corner-mark.bl, .corner-mark.br { bottom: 14px; }
+            .corner-mark.tl, .corner-mark.tr { top: calc(14px + env(safe-area-inset-top, 0px)); }
+            .corner-mark.bl, .corner-mark.br { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
             .corner-mark.tl, .corner-mark.bl { left: 14px; }
             .corner-mark.tr, .corner-mark.br { right: 14px; }
+        }
+
+        /* iPhone and iPad (wool-background.js sets html.runway, and --rw): Safari shows the page under its
+           status bar and toolbar only where the document itself runs on under them, so the page is --rw
+           taller above and below the screen and starts scrolled down by --rw. The cloth covers all of it;
+           the nav and corner marks sit on the screen part instead of being pinned (anything pinned to an
+           edge makes Safari's bar a flat colour). Drags don't move the page; pinch-zoom still works. */
+        html.runway body {
+            min-height: calc(100svh + 2 * var(--rw));
+            padding: var(--rw) 0;
+            touch-action: pinch-zoom;
+        }
+
+        html.runway .wool-bg {
+            position: absolute;
+            height: 100%;
+        }
+
+        html.runway nav {
+            position: absolute;
+            top: var(--rw);
+        }
+
+        html.runway .corner-marks {
+            position: absolute;
+            top: var(--rw);
+            height: 100svh;
         }
 
         /* Wool background (wool-background.js). The page keeps its own background until the
@@ -621,7 +672,7 @@
     </style>
 </head>
 <body>
-    <canvas class="wool-bg" aria-hidden="true"></canvas>
+    <canvas class="wool-bg" aria-hidden="true" data-tint-page></canvas>
     <!-- Corner marks -->
     <div class="corner-marks">
         <div class="corner-mark tl"></div>

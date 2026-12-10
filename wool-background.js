@@ -24,14 +24,29 @@
   // ---------- viewport and pointer ----------
   // the canvas's own size: on a phone it is the screen with the browser bars hidden (100lvh), so the cloth
   // runs on behind Safari's toolbar rather than stopping at the visible window
+  // iPhone and iPad Safari (iOS 26 on) never draws anything pinned to the screen under its status bar or its
+  // toolbar: it paints them a flat colour. It shows the page through them only where the document itself runs
+  // on under them. So on iOS the home page (data-tint-page) gets a runway: the page is RUNWAY px taller above
+  // and below the screen, the cloth covers all of it, and the page is scrolled down by RUNWAY on load, so there
+  // is cloth under both bars. Dragging doesn't move the page (pinch-zoom still works); see html.runway in the
+  // page's CSS. ?runway forces it, for testing on a desktop.
+  const RUNWAY = cvGL.hasAttribute('data-tint-page') && (CSS.supports('-webkit-touch-callout', 'none') || new URLSearchParams(location.search).has('runway')) ? 120 : 0;
+  const toRunway = () => { if (RUNWAY) scrollTo(0, RUNWAY); };
+  if (RUNWAY) {
+    document.documentElement.classList.add('runway');
+    document.documentElement.style.setProperty('--rw', RUNWAY + 'px');
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    toRunway(); addEventListener('load', toRunway);
+  }
   const size = () => [cvGL.clientWidth || innerWidth, cvGL.clientHeight || innerHeight];
   let [W, H] = size(), small = W < 768;
   const ptr = { x: -1e4, y: -1e4, t: -1e4, down: false };
-  addEventListener('pointermove', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now(); }, { passive: true });
+  const onCloth = (e) => { const r = cvGL.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.t = performance.now(); };
+  addEventListener('pointermove', onCloth, { passive: true });
   // a press counts only when it starts on the cloth, not on the form or a link
   addEventListener('pointerdown', (e) => {
     if (e.target.closest && e.target.closest('a, button, input, label, form, select, textarea')) return;
-    ptr.down = true; ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now();
+    ptr.down = true; onCloth(e);
   }, { passive: true });
   const lift = () => { ptr.down = false; };
   addEventListener('pointerup', lift, { passive: true }); addEventListener('pointercancel', lift, { passive: true }); addEventListener('blur', lift);
@@ -823,11 +838,11 @@
   const quiet = { x: 0.85, y: 0.12, rx: 0.2, ry: 0.1, k: 0, kT: 0 };
   function placeQuiet() {
     if (!quietEl) return;
-    const r = quietEl.getBoundingClientRect(), s = getComputedStyle(quietEl);
+    const r = quietEl.getBoundingClientRect(), c = cvGL.getBoundingClientRect(), s = getComputedStyle(quietEl);
     const shown = r.width > 0 && s.display !== 'none' && s.visibility !== 'hidden';
     quiet.kT = shown ? 0.4 : 0;
     if (!shown) return;
-    quiet.x = (r.left + r.width / 2) / W; quiet.y = 1 - (r.top + r.height / 2) / H;
+    quiet.x = (r.left - c.left + r.width / 2) / W; quiet.y = 1 - (r.top - c.top + r.height / 2) / H;
     quiet.rx = (r.width / 2 + 110) / W; quiet.ry = (r.height / 2 + 80) / H;
   }
 
@@ -872,21 +887,29 @@
     sim.step(1 / 60, clock);
     sim.draw(stepFade());
   }
-  // Safari paints the strip behind the status bar (and any overscroll) in the page's own colour, which was
-  // lighter and warmer than the cloth and boxed it in. Give the page the colour of the cloth's top edge, read
-  // from this render, so the cloth runs on into the bar without a seam.
+  // Where the browser paints its own bars (and any overscroll) a flat colour, give it the colour of the cloth's
+  // top edge, read from this render, so the cloth runs on into them without a seam. Browsers have taken that
+  // colour from different places (theme-color, the root background, the body), so it goes on all of them. On
+  // iOS the runway above shows the cloth itself under the bars; this is the fallback at the very top.
   function tintBars() {
     try {
       const c = document.createElement('canvas'); c.width = 64; c.height = 128;
       const x = c.getContext('2d');
       x.fillStyle = `rgb(${P.peat.join(',')})`; x.fillRect(0, 0, 64, 128);
       x.drawImage(cvGL, 0, 0, 64, 128);
-      const d = x.getImageData(0, 0, 64, 2).data, s = [0, 0, 0];
-      for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
-      const hex = '#' + s.map((v) => Math.round(v / (d.length / 4)).toString(16).padStart(2, '0')).join('');
-      document.documentElement.style.backgroundColor = hex;
+      const edge = (row) => {
+        const d = x.getImageData(0, row, 64, 2).data, s = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
+        return '#' + s.map((v) => Math.round(v / (d.length / 4)).toString(16).padStart(2, '0')).join('');
+      };
+      const top = edge(0), blank = '#' + P.peat.map((v) => v.toString(16).padStart(2, '0')).join('');
+      if (top === blank) { setTimeout(tintBars, 250); return; }   // nothing drawn yet: try again shortly
+      document.documentElement.style.backgroundColor = top;
+      cvGL.style.backgroundColor = top;
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.content = hex;
+      if (meta) meta.content = top;
+      // one-screen pages only: elsewhere the body is the reading ground
+      if (cvGL.hasAttribute('data-tint-page')) document.body.style.backgroundColor = top;
     } catch (e) { /* leave the page's own colour */ }
   }
   function start() {
@@ -903,7 +926,8 @@
       return;
     }
     raf = requestAnimationFrame(frame);
-    setTimeout(tintBars, 800);   // once the first frames have settled
+    requestAnimationFrame(() => { toRunway(); requestAnimationFrame(tintBars); });   // as soon as the first frame is drawn,
+    setTimeout(tintBars, 800);                                       // and again once the first frames have settled
   }
   document.addEventListener('visibilitychange', () => {
     cancelAnimationFrame(raf);
