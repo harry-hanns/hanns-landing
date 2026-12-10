@@ -29,25 +29,30 @@
   // on under them. So on iOS the home page (data-tint-page) gets a runway: the page is RUNWAY px taller above
   // and below the screen, the cloth covers all of it, and the page is scrolled down by RUNWAY on load, so there
   // is cloth under both bars. Dragging doesn't move the page (pinch-zoom still works); see html.runway in the
-  // page's CSS. ?runway forces it, for testing on a desktop.
-  const RUNWAY = cvGL.hasAttribute('data-tint-page') && (CSS.supports('-webkit-touch-callout', 'none') || new URLSearchParams(location.search).has('runway')) ? 120 : 0;
+  // page's CSS. ?runway forces it, for testing on a desktop. iOS is told by the device, not by a CSS feature
+  // (Safari on a Mac can pass those): an iPhone or iPod, or an iPad, which calls itself a Mac but has a touch screen.
+  const IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+  const RUNWAY = cvGL.hasAttribute('data-tint-page') && (IOS || new URLSearchParams(location.search).has('runway')) ? 120 : 0;
   const toRunway = () => { if (RUNWAY) scrollTo(0, RUNWAY); };
   if (RUNWAY) {
     document.documentElement.classList.add('runway');
     document.documentElement.style.setProperty('--rw', RUNWAY + 'px');
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     toRunway(); addEventListener('load', toRunway);
-    // the page is always exactly the screen: whatever moves it (a flick, a pinch, Safari restoring a position)
-    // it settles straight back. Only while the email field is being typed in may Safari move it, to keep the
-    // field above the keyboard; it goes back when the field is left.
+    // the page is always exactly the screen: whatever moves it (a flick, Safari restoring a position) it settles
+    // straight back. Two exceptions: while the page is pinch-zoomed in, it is left alone so the reader can look
+    // around it, and it settles once they zoom back out; and while the email field is being typed in, Safari may
+    // move it to keep the field above the keyboard, and it goes back when the field is left.
+    const vv = window.visualViewport;
+    const zoomed = () => !!vv && vv.scale > 1.02;
     const typing = () => document.activeElement && document.activeElement.matches('input, textarea, select');
+    const free = () => zoomed() || typing();
     let settle = 0;
-    addEventListener('scroll', () => {
-      if (typing() || scrollY === RUNWAY) return;
-      clearTimeout(settle); settle = setTimeout(() => { if (!typing()) toRunway(); }, 60);
-    }, { passive: true });
-    document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) toRunway(); }, 300));
-    addEventListener('orientationchange', () => setTimeout(toRunway, 300));
+    const settleSoon = (ms) => { clearTimeout(settle); settle = setTimeout(() => { if (!free()) toRunway(); }, ms); };
+    addEventListener('scroll', () => { if (!free() && scrollY !== RUNWAY) settleSoon(60); }, { passive: true });
+    if (vv) vv.addEventListener('resize', () => { if (!zoomed()) settleSoon(250); });   // zoomed back out
+    document.addEventListener('focusout', () => settleSoon(300));
+    addEventListener('orientationchange', () => settleSoon(300));
   }
   const size = () => [cvGL.clientWidth || innerWidth, cvGL.clientHeight || innerHeight];
   let [W, H] = size(), small = W < 768;
