@@ -22,7 +22,10 @@
   const mix = (a, b, t) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t));
 
   // ---------- viewport and pointer ----------
-  let W = innerWidth, H = innerHeight, small = W < 768;
+  // the canvas's own size: on a phone it is the screen with the browser bars hidden (100lvh), so the cloth
+  // runs on behind Safari's toolbar rather than stopping at the visible window
+  const size = () => [cvGL.clientWidth || innerWidth, cvGL.clientHeight || innerHeight];
+  let [W, H] = size(), small = W < 768;
   const ptr = { x: -1e4, y: -1e4, t: -1e4, down: false };
   addEventListener('pointermove', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now(); }, { passive: true });
   // a press counts only when it starts on the cloth, not on the form or a link
@@ -788,18 +791,37 @@
     sim.step(1 / 60, clock);
     sim.draw();
   }
+  // Safari paints the strip behind the status bar (and any overscroll) in the page's own colour, which was
+  // lighter and warmer than the cloth and boxed it in. Give the page the colour of the cloth's top edge, read
+  // from this render, so the cloth runs on into the bar without a seam.
+  function tintBars() {
+    try {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+      const x = c.getContext('2d');
+      x.fillStyle = `rgb(${P.peat.join(',')})`; x.fillRect(0, 0, 64, 128);
+      x.drawImage(cvGL, 0, 0, 64, 128);
+      const d = x.getImageData(0, 0, 64, 2).data, s = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
+      const hex = '#' + s.map((v) => Math.round(v / (d.length / 4)).toString(16).padStart(2, '0')).join('');
+      document.documentElement.style.backgroundColor = hex;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = hex;
+    } catch (e) { /* leave the page's own colour */ }
+  }
   function start() {
     cancelAnimationFrame(raf);
-    W = innerWidth; H = innerHeight; small = W < 768;
+    [W, H] = size(); small = W < 768;
     sim = makeMilled();
     if (!sim) { document.documentElement.classList.remove('wool-on'); return; }
     document.documentElement.classList.add('wool-on');
     if (reduceMotion) {
       for (let i = 0; i < 240; i++) sim.step(1 / 60, i / 60);
       sim.draw(true);
+      tintBars();
       return;
     }
     raf = requestAnimationFrame(frame);
+    setTimeout(tintBars, 800);   // once the first frames have settled
   }
   document.addEventListener('visibilitychange', () => {
     cancelAnimationFrame(raf);
@@ -810,7 +832,8 @@
   addEventListener('resize', () => {
     clearTimeout(rt);
     rt = setTimeout(() => {
-      if (innerWidth === W && Math.abs(innerHeight - H) < H * 0.25) return;
+      const [w, h] = size();
+      if (w === W && Math.abs(h - H) < H * 0.25) return;
       start();
     }, 200);
   });
