@@ -237,6 +237,27 @@
             color: rgba(243, 239, 234, 0.75);
         }
 
+        /* Browser autofill paints the field pale blue with dark text. Keep the field clear over the cloth,
+           in the page's own type: the background change is put off indefinitely, and the text keeps the
+           off-white. Covers both the suggestion preview and the filled value. */
+        .email-input:-webkit-autofill,
+        .email-input:-webkit-autofill:hover,
+        .email-input:-webkit-autofill:focus {
+            -webkit-text-fill-color: var(--chalk-beige);
+            caret-color: var(--chalk-beige);
+            font: inherit;
+            font-size: 1rem;
+            transition: background-color 600000s 0s, color 600000s 0s;
+        }
+
+        /* the standard name, kept in its own rule: a browser that doesn't know one selector drops the whole rule */
+        .email-input:autofill {
+            -webkit-text-fill-color: var(--chalk-beige);
+            caret-color: var(--chalk-beige);
+            filter: none;   /* Firefox tints autofilled fields with a filter */
+            transition: background-color 600000s 0s, color 600000s 0s;
+        }
+
         .email-input:focus {
             outline: none;
         }
