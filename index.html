@@ -444,6 +444,8 @@
         <p>2/2 herringbone &middot; graphite</p>
         <p><span data-lay></span> &middot; seed <span data-seed></span></p>
         <p>Flatness <span data-flat></span></p>
+        <p>Folds <span data-folds></span></p>
+        <p>Pick point <span data-pick></span></p>
     </div>
 
     <!-- Main content -->
@@ -486,12 +488,16 @@
             const box = document.querySelector('.cloth-readout'), cloth = document.querySelector('.wool-bg');
             if (!box || !cloth) return;
             const lay = box.querySelector('[data-lay]'), seed = box.querySelector('[data-seed]'), flat = box.querySelector('[data-flat]');
+            const folds = box.querySelector('[data-folds]'), pick = box.querySelector('[data-pick]');
+            const num = (v) => (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(1); // a true minus sign
             let latest = null, timer = 0;
             const show = () => {
                 timer = 0;
                 lay.textContent = latest.lay;
                 seed.textContent = latest.seed;
                 flat.textContent = latest.flatness.toFixed(4);
+                folds.textContent = latest.folds;
+                pick.textContent = latest.pick ? num(latest.pick[0]) + ', ' + num(latest.pick[1]) : '';
                 box.classList.add('on');
             };
             // at most about eight updates a second, always ending on the latest value

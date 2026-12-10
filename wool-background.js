@@ -521,7 +521,7 @@
     const oz = new Float32Array(N), vz = new Float32Array(N), yT = Float32Array.from(py), aoD = Float32Array.from(ao);
     // flatness: the cloth's footprint over its true surface area (1 is a sheet lying perfectly flat).
     // Reported to the page as a 'cloth' event on the canvas, with the lay and seed.
-    let flatSum = 0;
+    let flatSum = 0, report = false;
     function rebuild() {
       flatSum = 0;
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -536,7 +536,7 @@
         bit[k * 3] = t0 * sr; bit[k * 3 + 1] = t1 * sr + b1 * cr; bit[k * 3 + 2] = b2 * cr;
         aoD[k] = ao[k] * Math.max(0.6, Math.min(1.06, 1 + 0.09 * oy[k])); // dents sit in their own shade
       }
-      cvGL.dispatchEvent(new CustomEvent('cloth', { detail: { lay: LAY.replace('classic-', ''), seed: SEED, flatness: flatSum / N } }));
+      report = true;
     }
     rebuild();
 
@@ -564,6 +564,59 @@
     const eye = [0, 44, -38], target = [0, 0, 8];
     const VP = m4mul(m4persp((38 * Math.PI) / 180, W / H, 1, 400), m4look(eye, target, [0, 1, 0]));
     const focus = Math.hypot(eye[1], eye[2] - 2);
+
+    // ---- what a robot would read off this cloth: how many folds, and where to pick it up ----
+    // Only the cloth in view counts. Relief is height above the broad lie of the cloth (sm, from the occlusion pass).
+    const inView = new Uint8Array(N); // 1: on screen, 2: well inside it
+    for (let k = 0; k < N; k++) {
+      const x = px[k], y = py[k], z = pz[k];
+      const cx = VP[0] * x + VP[4] * y + VP[8] * z + VP[12], cy = VP[1] * x + VP[5] * y + VP[9] * z + VP[13];
+      const cw_ = VP[3] * x + VP[7] * y + VP[11] * z + VP[15];
+      if (cw_ <= 0) continue;
+      const sx = Math.abs(cx / cw_), sy = Math.abs(cy / cw_);
+      inView[k] = sx < 0.75 && sy < 0.7 ? 2 : sx < 0.95 && sy < 0.95 ? 1 : 0;
+    }
+    // folds: separate crests standing clear of the cloth around them, each long enough to take hold of
+    const folds = (() => {
+      let ss = 0, n = 0;
+      for (let k = 0; k < N; k++) if (inView[k]) { const r = py[k] - sm[k]; ss += r * r; n++; }
+      const thr = 0.5 * Math.sqrt(ss / Math.max(1, n)), minLen = 9 / st; // a crest at least 9 units long
+      const seen = new Uint8Array(N), stack = [];
+      let count = 0;
+      for (let k0 = 0; k0 < N; k0++) {
+        if (seen[k0] || !inView[k0] || py[k0] - sm[k0] < thr) continue;
+        let i0 = 1e9, i1 = -1e9, j0 = 1e9, j1 = -1e9;
+        seen[k0] = 1; stack.push(k0);
+        while (stack.length) {
+          const k = stack.pop(), i = k % nx, j = (k - i) / nx;
+          i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j);
+          for (const m of [i > 0 ? k - 1 : -1, i < nx - 1 ? k + 1 : -1, j > 0 ? k - nx : -1, j < nz - 1 ? k + nx : -1]) {
+            if (m >= 0 && !seen[m] && inView[m] && py[m] - sm[m] >= thr) { seen[m] = 1; stack.push(m); }
+          }
+        }
+        if (Math.hypot(i1 - i0, j1 - j0) >= minLen) count++;
+      }
+      return count;
+    })();
+    // pick point: the crest standing highest above its surroundings right now, so a press can move it
+    let lastReport = -1e9;
+    const rel = (k) => yT[k] - sm[k];
+    const fit = (l, c, r) => { const d = l - 2 * c + r; return d < 0 ? Math.max(-0.5, Math.min(0.5, (l - r) / (2 * d))) : 0; };
+    function peak(k) { // the crest between grid nodes, from a parabola through each node's neighbours
+      const i = k % nx, j = (k - i) / nx;
+      const fx = i > 0 && i < nx - 1 ? fit(rel(k - 1), rel(k), rel(k + 1)) : 0;
+      const fz = j > 0 && j < nz - 1 ? fit(rel(k - nx), rel(k), rel(k + nx)) : 0;
+      return [px[k] + ox[k] + fx * st, pz[k] + oz[k] + fz * st];
+    }
+    function reportCloth() {
+      let best = -1, bv = -1e9;
+      for (let k = 0; k < N; k++) if (inView[k] === 2) { const v = yT[k] - sm[k]; if (v > bv) { bv = v; best = k; } }
+      cvGL.dispatchEvent(new CustomEvent('cloth', { detail: {
+        lay: LAY.replace('classic-', ''), seed: SEED, flatness: flatSum / N, folds,
+        pick: best < 0 ? null : peak(best),
+      } }));
+      report = false; lastReport = performance.now();
+    }
     const SHELLS = small ? 5 : 8, FUZZ = 0.16;
     const cw = COLOURWAYS[WOOL]();
     // greyscale colourways get neutral light, grey flecks and a neutral surround; the others keep their warmth
@@ -651,6 +704,7 @@
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FGL.tex.alb); gl.uniform1i(u.uAlb, 0);
     }
     function draw(force) {
+      if (report && performance.now() - lastReport > 120) reportCloth();
       const active = dirty || contact > 0.005;
       if (frameNo++ % 3 && !force && !reduceMotion && !active) return; // nearly still: 20 frames a second is plenty unless touched
       if (dirty) {
