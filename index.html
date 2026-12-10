@@ -49,6 +49,7 @@
 
         :root {
             --chalk-beige: #f3efea;   /* the one off-white: text at 100%, 75% or 60% */
+            --logo-size: clamp(1.375rem, 1.05rem + 0.65vw, 1.875rem);   /* 22px on phones, about 26px on a laptop, 30px on a large screen */
             --peat-black: #2e2b28;
             --flint-grey: #76706b;
             --bracken-brown: #8c5f3e;
@@ -93,6 +94,12 @@
             padding: 14px 0;   /* a 44px tap area without moving the text */
             margin: -14px 0;
             transition: opacity 0.3s ease;
+            /* Optical alignment with the logo. Sharing a baseline leaves "Manifesto" looking low, because its
+               underline hangs below it. So centre the whole mark, capitals to underline (9px above the
+               baseline to 6px below, centre 1.5px up), on the logo's letters, whose tallest (the h) reach
+               0.7 of the logo size, centre 0.35 of it up. Follows the logo as it scales. */
+            position: relative;
+            top: calc(1.5px - 0.35 * var(--logo-size));
         }
 
         /* What the cloth is, read off the live render, under the Manifesto link */
@@ -152,7 +159,7 @@
 
         .logo {
             font-family: 'Space Grotesk', sans-serif;
-            font-size: 1.375rem;
+            font-size: var(--logo-size);
             font-weight: 600;
             letter-spacing: -0.02em;
             color: var(--chalk-beige);
