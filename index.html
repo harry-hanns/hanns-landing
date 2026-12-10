@@ -236,6 +236,20 @@
             opacity: 0.75;
         }
 
+        .company p + p {
+            margin-top: 0.4rem;
+        }
+
+        .company a {
+            color: inherit;
+            text-underline-offset: 3px;
+        }
+
+        .company a:hover,
+        .company a:focus-visible {
+            color: var(--chalk-beige);
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .headline,
             .after-headline,
@@ -364,7 +378,7 @@
 
             <div class="after-headline">
 
-            <form class="waitlist-form" onsubmit="handleSubmit(event)">
+            <form class="waitlist-form" data-source="hanns-landing" onsubmit="handleSubmit(event)">
                 <input 
                     type="email" 
                     class="email-input" 
@@ -382,7 +396,10 @@
         </div>
     </div>
 
-    <p class="company">Hanns Technologies Ltd · Company no. 16774072 · London</p>
+    <footer class="company">
+        <p>Brands, mills and engineers: <a href="mailto:hello@hanns.ai">hello@hanns.ai</a></p>
+        <p>Hanns Technologies Ltd · London · <a href="privacy.html">Privacy</a></p>
+    </footer>
 
     <script>
         // Google Apps Script Web App URL for form submission
@@ -411,7 +428,7 @@
                     body: JSON.stringify({
                         email: email,
                         timestamp: new Date().toISOString(),
-                        source: 'hanns-landing',
+                        source: event.target.dataset.source || 'hanns-landing',
                         userAgent: navigator.userAgent
                     })
                 });
@@ -424,14 +441,6 @@
                 status.textContent = `Thank you. We'll be in touch.`;
                 button.textContent = 'Thank you';
                 event.target.querySelector('.email-input').value = '';
-                
-                // Optional: Track with Google Analytics if you have it
-                if (typeof gtag !== 'undefined') {
-                    gtag('event', 'waitlist_signup', {
-                        'event_category': 'engagement',
-                        'event_label': email
-                    });
-                }
                 
                 // Reset after a delay
                 setTimeout(() => {
