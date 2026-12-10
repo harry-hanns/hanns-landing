@@ -872,25 +872,41 @@
     sim.step(1 / 60, clock);
     sim.draw(stepFade());
   }
-  // Safari paints the strip behind the status bar and its toolbar (and any overscroll) in the page's own colour,
-  // which is lighter and warmer than the cloth and boxed it in. Give the page the colour of the cloth's top edge,
-  // read from this render, so the cloth runs on into the bars without a seam. Safari has taken that colour from
-  // different places over the years (theme-color, the root background, now the body or a fixed element at the
-  // edge), so it goes on all of them.
+  // Safari paints the strip behind the status bar and the toolbar (and any overscroll) in a flat colour of its
+  // own choosing, and the cloth can't be drawn there: iOS 26 Safari clips the page to the space between its
+  // bars. So the bars are given the colour of the cloth where it meets them, read from this render, the top
+  // bar the top edge and the bottom bar the bottom edge of the screen. Safari has taken that colour from
+  // different places over the years (theme-color, the root background, the body, and now a fixed element
+  // touching each edge), so it goes on all of them. The edge strips are 1px of exactly the cloth's colour
+  // there, so they can't be seen, and they are made anew each time so Safari reads them again.
   function tintBars() {
     try {
       const c = document.createElement('canvas'); c.width = 64; c.height = 128;
       const x = c.getContext('2d');
       x.fillStyle = `rgb(${P.peat.join(',')})`; x.fillRect(0, 0, 64, 128);
       x.drawImage(cvGL, 0, 0, 64, 128);
-      const d = x.getImageData(0, 0, 64, 2).data, s = [0, 0, 0];
-      for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
-      const hex = '#' + s.map((v) => Math.round(v / (d.length / 4)).toString(16).padStart(2, '0')).join('');
-      document.documentElement.style.backgroundColor = hex;
-      if (cvGL.hasAttribute('data-tint-page')) document.body.style.backgroundColor = hex;   // one-screen pages only: elsewhere the body is the reading ground
-      cvGL.style.backgroundColor = hex;
+      const edge = (row) => {
+        const d = x.getImageData(0, row, 64, 2).data, s = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
+        return '#' + s.map((v) => Math.round(v / (d.length / 4)).toString(16).padStart(2, '0')).join('');
+      };
+      // the canvas is taller than the screen on a phone (it reaches under the toolbar), so find the screen's bottom in it
+      const bottomRow = Math.max(0, Math.min(126, Math.round((innerHeight / (cvGL.clientHeight || innerHeight)) * 128) - 2));
+      const top = edge(0), bottom = edge(bottomRow);
+      document.documentElement.style.backgroundColor = top;
+      cvGL.style.backgroundColor = top;
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.content = hex;
+      if (meta) meta.content = top;
+      // one-screen pages only: elsewhere the body is the reading ground, and the bars should follow the page
+      if (!cvGL.hasAttribute('data-tint-page')) return;
+      document.body.style.backgroundColor = top;
+      for (const [where, hex] of [['top', top], ['bottom', bottom]]) {
+        document.querySelector(`[data-bar-tint="${where}"]`)?.remove();
+        const strip = document.createElement('div');
+        strip.dataset.barTint = where; strip.setAttribute('aria-hidden', 'true');
+        strip.style.cssText = `position:fixed;left:0;right:0;${where}:0;height:1px;background:${hex};pointer-events:none;z-index:200`;
+        document.body.appendChild(strip);
+      }
     } catch (e) { /* leave the page's own colour */ }
   }
   function start() {
