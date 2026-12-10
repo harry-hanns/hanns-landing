@@ -3,8 +3,43 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hanns - Made to Order Fashion. Powered by Robotics.</title>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>hanns · A new era of textile manufacturing</title>
+    <meta name="description" content="Hanns builds robots that handle fabric, for local, made-to-order textile manufacturing. A new era of textile manufacturing, from London.">
+    <link rel="canonical" href="https://hanns.ai/">
+    <meta name="theme-color" content="#1f1e1d">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://hanns.ai/">
+    <meta property="og:site_name" content="hanns">
+    <meta property="og:locale" content="en_GB">
+    <meta property="og:title" content="hanns · A new era of textile manufacturing">
+    <meta property="og:description" content="Hanns builds robots that handle fabric, for local, made-to-order textile manufacturing. A new era of textile manufacturing, from London.">
+    <meta property="og:image" content="https://hanns.ai/og.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="hanns. over dark herringbone wool">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Hanns Technologies Ltd",
+        "alternateName": "hanns",
+        "url": "https://hanns.ai/",
+        "logo": "https://hanns.ai/apple-touch-icon.png",
+        "description": "Robots that handle fabric, for local, made-to-order textile manufacturing.",
+        "email": "hello@hanns.ai",
+        "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "21 Oxford Street",
+            "addressLocality": "Eddington",
+            "postalCode": "RG17 0EU",
+            "addressCountry": "GB"
+        }
+    }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -13,14 +48,14 @@
         }
 
         :root {
-            --chalk-beige: #f3efea;
+            --chalk-beige: #f3efea;   /* the one off-white: text at 100%, 75% or 60% */
+            --logo-size: clamp(1.375rem, 1.05rem + 0.65vw, 1.875rem);   /* 22px on phones, about 26px on a laptop, 30px on a large screen */
             --peat-black: #2e2b28;
             --flint-grey: #76706b;
             --bracken-brown: #8c5f3e;
             --lichen-green: #7d8b6f;
             --russet-plum: #8b5147;
             --overcast-blue: #a9b6c3;
-            --bone-white: #e8e5e1;
         }
 
         body {
@@ -30,76 +65,8 @@
             overflow-x: hidden;
             position: relative;
             min-height: 100vh;
-        }
-
-        /* Gradient background overlay */
-        .gradient-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: radial-gradient(
-                ellipse at top left,
-                rgba(140, 95, 62, 0.4) 0%,
-                rgba(125, 139, 111, 0.3) 30%,
-                transparent 60%
-            );
-            z-index: 1;
-            pointer-events: none;
-        }
-
-        /* Fashion cutting board grid */
-        .cutting-grid {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 0;
-            opacity: 0.15;
-            pointer-events: none;
-            background-image: 
-                linear-gradient(rgba(243, 239, 234, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(243, 239, 234, 0.1) 1px, transparent 1px),
-                linear-gradient(rgba(243, 239, 234, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(243, 239, 234, 0.05) 1px, transparent 1px);
-            background-size: 
-                100px 100px,
-                100px 100px,
-                20px 20px,
-                20px 20px;
-            animation: gridShift 20s linear infinite;
-        }
-
-        @keyframes gridShift {
-            0% { transform: translate(0, 0); }
-            100% { transform: translate(20px, 20px); }
-        }
-
-        /* Diagonal measurement lines like pattern pieces */
-        .pattern-lines {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 0;
-            opacity: 0.03;
-            pointer-events: none;
-        }
-
-        .pattern-lines::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background-image: 
-                linear-gradient(45deg, transparent 48%, rgba(243, 239, 234, 0.1) 49%, rgba(243, 239, 234, 0.1) 51%, transparent 52%),
-                linear-gradient(-45deg, transparent 48%, rgba(243, 239, 234, 0.1) 49%, rgba(243, 239, 234, 0.1) 51%, transparent 52%);
-            background-size: 200px 200px;
+            display: flex;
+            flex-direction: column;
         }
 
         /* Navigation */
@@ -107,17 +74,100 @@
             position: fixed;
             top: 0;
             width: 100%;
-            padding: 2rem 3rem;
+            padding: 3.5rem 4.5rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
             z-index: 100;
             backdrop-filter: blur(10px);
         }
 
+        .nav-link {
+            color: var(--chalk-beige);
+            font-size: 0.8rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 5px;
+            opacity: 0.75;
+            padding: 14px 0;   /* a 44px tap area without moving the text */
+            margin: -14px 0;
+            transition: opacity 0.3s ease;
+            /* The underline stands on the same line as the foot of "hanns": the two share a baseline, and the
+               underline hangs 5px below it plus its 1px thickness, so lift the link by those 6px */
+            position: relative;
+            top: -6px;
+        }
+
+        /* What the cloth is, read off the live render, under the Manifesto link */
+        /* bottom right, like the label on a cloth sample. It sits just above the footer, or level with
+           the footer's last line where the screen is wide enough to share the row (set by the script below) */
+        .cloth-readout {
+            position: absolute;
+            bottom: calc(var(--foot-h, 6rem) + 1.75rem);
+            right: 4.5rem;
+            z-index: 10;
+            text-align: right;
+            font-size: 0.5625rem;
+            line-height: 1.9;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            font-variant-numeric: tabular-nums;
+            color: var(--bracken-brown);   /* the logo's full stop */
+            opacity: 0;
+            transition: opacity 1.4s ease-out 1.2s;
+            pointer-events: none;
+        }
+
+        .cloth-readout.on {
+            opacity: 1;
+        }
+
+        /* the pointer's position on the cloth, set like a machine's position readout: signed, fixed width,
+           axis letters fainter than the figures. Off the cloth it holds the last position, dimmed. */
+        .coords {
+            white-space: pre;
+            transition: opacity 0.6s ease;
+        }
+
+        .coords.idle {
+            opacity: 0.7;
+        }
+
+        .coords i {
+            font-style: normal;
+            opacity: 0.6;
+            margin-right: 0.35em;
+        }
+
+        .coords b {
+            font-weight: inherit;
+        }
+
+        .nav-link:hover,
+        .nav-link:focus-visible {
+            opacity: 1;
+        }
+
+        .nav-link:focus-visible {
+            outline: 1px solid var(--chalk-beige);
+            outline-offset: -6px;
+        }
+
         .logo {
             font-family: 'Space Grotesk', sans-serif;
-            font-size: 1.8rem;
+            font-size: var(--logo-size);
             font-weight: 600;
             letter-spacing: -0.02em;
             color: var(--chalk-beige);
+            text-decoration: none;
+            pointer-events: auto;
+        }
+
+        .logo:focus-visible {
+            outline: 1px solid var(--chalk-beige);
+            outline-offset: 6px;
         }
 
         .logo::after {
@@ -129,11 +179,11 @@
         .container {
             position: relative;
             z-index: 2;
-            min-height: 100vh;
+            flex: 1 0 auto;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 2rem;
+            padding: 6rem 2rem 2rem;
         }
 
         /* Hero section */
@@ -155,204 +205,213 @@
             }
         }
 
-        .tagline {
-            font-size: clamp(2.5rem, 6vw, 5rem);
-            font-weight: 400;
-            line-height: 1.1;
-            margin-bottom: 2rem;
-            letter-spacing: -0.03em;
-            color: var(--chalk-beige);
-        }
-
-        .tagline .highlight {
-            color: var(--chalk-beige);
-            font-weight: 500;
-            position: relative;
-        }
-
-        .tagline .tech {
-            color: var(--bone-white);
-            font-weight: 300;
-            display: block;
-            margin-top: 0.5rem;
-            font-size: 0.6em;
-            letter-spacing: 0.05em;
-            opacity: 0.8;
-        }
-
-        .description {
-            font-size: 1.25rem;
-            color: var(--bone-white);
-            margin-bottom: 3rem;
-            line-height: 1.6;
-            font-weight: 300;
-            opacity: 0.9;
-        }
-
-        /* Waitlist form */
+        /* Waitlist form: one underlined line, the button is just words */
         .waitlist-form {
             display: flex;
-            gap: 1rem;
-            max-width: 450px;
-            margin: 0 auto 2rem;
-            justify-content: center;
+            align-items: center;
+            gap: 1.25rem;
+            width: min(380px, 100%);
+            margin: 0 auto;
+            border-bottom: 1px solid rgba(243, 239, 234, 0.35);
+            transition: border-color 0.3s ease;
         }
 
-        @media (max-width: 768px) {
-            .waitlist-form {
-                flex-direction: column;
-                align-items: stretch;
-            }
+        .waitlist-form:focus-within {
+            border-color: var(--chalk-beige);
         }
 
         .email-input {
             flex: 1;
-            min-width: 250px;
-            padding: 1rem 1.5rem;
-            border: 1px solid rgba(243, 239, 234, 0.2);
-            background: rgba(243, 239, 234, 0.05);
+            min-width: 0;
+            min-height: 44px;
+            padding: 0.6rem 0;
+            border: none;
+            background: none;
             color: var(--chalk-beige);
-            font-size: 1rem;
+            font: inherit;
+            font-size: 1rem;   /* 16px: any smaller and iPhones zoom the page when the field is tapped */
             border-radius: 0;
-            transition: all 0.3s ease;
-            font-family: 'Space Grotesk', sans-serif;
-            backdrop-filter: blur(10px);
         }
 
         .email-input::placeholder {
-            color: rgba(243, 239, 234, 0.5);
+            color: rgba(243, 239, 234, 0.75);
         }
 
         .email-input:focus {
             outline: none;
-            border-color: var(--lichen-green);
-            background: rgba(243, 239, 234, 0.1);
         }
 
         .submit-btn {
-            padding: 1rem 2.5rem;
-            background: var(--chalk-beige);
-            color: var(--peat-black);
+            flex: none;
+            min-height: 44px;
+            padding: 0.6rem 0;
+            background: none;
             border: none;
-            font-size: 1rem;
+            color: var(--chalk-beige);
+            font: inherit;
+            font-size: 0.8rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
             cursor: pointer;
-            transition: all 0.3s ease;
-            font-weight: 600;
-            letter-spacing: 0.02em;
+        }
+
+        .submit-btn span {
+            display: inline-block;
+            margin-left: 0.3em;
+            transition: transform 0.3s ease;
+        }
+
+        .submit-btn:hover span,
+        .submit-btn:focus-visible span {
+            transform: translateX(3px);
+        }
+
+        .submit-btn:focus-visible {
+            outline: 1px solid var(--chalk-beige);
+            outline-offset: 4px;
+        }
+
+        .submit-btn:disabled {
+            cursor: default;
+            opacity: 0.75;
+        }
+
+        /* The button says "Thank you"; this line is read aloud by screen readers and is shown only for an
+           error, under the email line, without moving anything */
+        .waitlist-form {
             position: relative;
-            overflow: hidden;
-            font-family: 'Space Grotesk', sans-serif;
-        }
-
-        .submit-btn:hover {
-            background: var(--bone-white);
-            transform: translateY(-2px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-        }
-
-        .submit-btn::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 0;
-            height: 0;
-            border-radius: 50%;
-            background: rgba(46, 43, 40, 0.1);
-            transform: translate(-50%, -50%);
-            transition: width 0.6s, height 0.6s;
-        }
-
-        .submit-btn:active::after {
-            width: 300px;
-            height: 300px;
         }
 
         .status {
-            font-size: 0.9rem;
-            color: var(--lichen-green);
-            margin-top: 1rem;
-            opacity: 0;
-            animation: fadeIn 0.5s ease-out forwards;
-        }
-
-        @keyframes fadeIn {
-            to { opacity: 1; }
-        }
-
-        /* Ticker */
-        .ticker {
-            position: fixed;
-            bottom: 2rem;
+            position: absolute;
+            top: calc(100% + 0.5rem);
             left: 0;
             width: 100%;
-            overflow: hidden;
-            z-index: 10;
-            opacity: 0.5;
+            font-size: 0.8rem;
+            text-align: left;
+            color: var(--chalk-beige);
         }
 
-        .ticker-content {
-            display: flex;
-            animation: scroll 30s linear infinite;
+        .status:not(.error) {
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
             white-space: nowrap;
         }
 
-        .ticker-item {
-            padding: 0 3rem;
-            color: var(--bone-white);
-            font-size: 0.9rem;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            font-weight: 400;
+        @keyframes fadeIn {
+            to { opacity: var(--to, 1); }
         }
 
-        @keyframes scroll {
-            from { transform: translateX(0); }
-            to { transform: translateX(-50%); }
+        /* Headline: one line over the wool */
+        .headline {
+            font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+            font-weight: 400;
+            line-height: 1.4;
+            letter-spacing: 0.01em;
+            margin: 0 auto 1.25rem;   /* the field's own padding adds about 14px, so this reads as one block with the form */
+            color: var(--chalk-beige);
+            opacity: 0;
+            animation: fadeIn 1.6s ease-out 0.3s forwards;
+        }
+
+        /* pressing and dragging the cloth should move the cloth, not select the words over it */
+        .headline,
+        .label {
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* Two words under the line, set like a woven label; the dot is the logo's */
+        .label {
+            list-style: none;
+            display: flex;
+            flex-wrap: wrap;   /* the narrowest phones: wrap whole words, never break one */
+            justify-content: center;
+            row-gap: 0.6em;
+            margin: 2rem auto 0;
+            font-size: 0.8rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--chalk-beige);
+            opacity: 0.75;   /* fades in with the form */
+        }
+
+        .label li {
+            white-space: nowrap;
+        }
+
+        .label li + li::before {
+            content: '';
+            display: inline-block;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;   /* round, like the full stop in the logo */
+            background: var(--bracken-brown);
+            vertical-align: 0.2em;
+            margin: 0 1.1em;
+        }
+
+        /* phones: a little less air round the dots, so the three words fit on one line */
+        @media (max-width: 480px) {
+            .label li + li::before {
+                margin: 0 0.8em;
+            }
+        }
+
+        .after-headline {
+            opacity: 0;
+            animation: fadeIn 1s ease-out 1.4s forwards;
+        }
+
+        .company {
+            position: relative;
+            text-align: center;
+            padding: 0 4.5rem 3.5rem;
+            z-index: 10;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+            color: var(--chalk-beige);
+            opacity: 0.75;
+        }
+
+        .company p + p {
+            margin-top: 0.75rem;
+        }
+
+        .company a {
+            display: inline-block;
+            padding: 6px 2px;   /* a tap area of about 27px without moving the text */
+            margin: -6px -2px;
+            color: inherit;
+            text-underline-offset: 3px;
+        }
+
+        .company a:hover,
+        .company a:focus-visible {
+            color: var(--chalk-beige);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .headline,
+            .after-headline,
+            .hero {
+                animation: none;
+                opacity: 1;
+            }
+
         }
 
         /* Responsive */
         @media (max-width: 768px) {
             nav {
-                padding: 1.5rem;
+                padding: 2.5rem 2.75rem 0;
             }
 
-            .tagline {
-                font-size: clamp(2rem, 8vw, 3rem);
+            .company {
+                padding: 0 2.75rem 2.25rem;
             }
-
-            .description {
-                font-size: 1.1rem;
-            }
-
-            .waitlist-form {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .email-input {
-                min-width: 100%;
-            }
-
-            .floating-card {
-                display: none;
-            }
-        }
-
-        /* Loading animation */
-        .loading-bar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            height: 2px;
-            background: linear-gradient(90deg, var(--bracken-brown), var(--lichen-green));
-            animation: loading 2s ease-out;
-            z-index: 200;
-        }
-
-        @keyframes loading {
-            from { width: 0; }
-            to { width: 100%; }
         }
 
         /* Corner marks like pattern pieces */
@@ -366,37 +425,49 @@
 
         .corner-mark {
             position: absolute;
-            width: 40px;
-            height: 40px;
-            border: 2px solid rgba(243, 239, 234, 0.3);
+            width: 32px;
+            height: 32px;
+            border: 1px solid rgba(243, 239, 234, 0.35);
         }
 
         .corner-mark.tl {
-            top: 40px;
-            left: 40px;
+            top: 24px;
+            left: 24px;
             border-right: none;
             border-bottom: none;
         }
 
         .corner-mark.tr {
-            top: 40px;
-            right: 40px;
+            top: 24px;
+            right: 24px;
             border-left: none;
             border-bottom: none;
         }
 
         .corner-mark.bl {
-            bottom: 40px;
-            left: 40px;
+            bottom: 24px;
+            left: 24px;
             border-right: none;
             border-top: none;
         }
 
         .corner-mark.br {
-            bottom: 40px;
-            right: 40px;
+            bottom: 24px;
+            right: 24px;
             border-left: none;
             border-top: none;
+        }
+
+        @media (max-width: 768px) {
+            .corner-mark {
+                width: 22px;
+                height: 22px;
+            }
+
+            .corner-mark.tl, .corner-mark.tr { top: 14px; }
+            .corner-mark.bl, .corner-mark.br { bottom: 14px; }
+            .corner-mark.tl, .corner-mark.bl { left: 14px; }
+            .corner-mark.tr, .corner-mark.br { right: 14px; }
         }
 
         /* Wool background (wool-background.js). The page keeps its own background until the
@@ -416,10 +487,6 @@
             opacity: 1;
         }
 
-        .wool-on .gradient-overlay {
-            display: none;
-        }
-
         .wool-on nav {
             backdrop-filter: none;
         }
@@ -429,19 +496,35 @@
                 transition: none;
             }
         }
+
+        @media (max-width: 768px) {
+            .cloth-readout {
+                right: 2.75rem;
+            }
+        }
+
+        /* wide screens: level with the footer's last line */
+        @media (min-width: 960px) {
+            .cloth-readout {
+                bottom: 3.5rem;
+            }
+        }
+
+        /* never over the form or the label; on a short screen it simply stays away */
+        .cloth-readout.crowded {
+            visibility: hidden;
+        }
+
+        /* phones on their side: no room above the line */
+        @media (max-height: 520px) {
+            .cloth-readout {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
     <canvas class="wool-bg" aria-hidden="true"></canvas>
-    <div class="loading-bar"></div>
-    
-    <!-- Fashion cutting board grid -->
-    <div class="cutting-grid"></div>
-    <div class="pattern-lines"></div>
-    
-    <!-- Gradient overlay -->
-    <div class="gradient-overlay"></div>
-    
     <!-- Corner marks -->
     <div class="corner-marks">
         <div class="corner-mark tl"></div>
@@ -452,82 +535,109 @@
 
     <!-- Navigation -->
     <nav>
-        <div class="logo">Hanns</div>
+        <a class="logo" href="./">hanns</a>
+        <a class="nav-link" href="manifesto.html">Manifesto</a>
     </nav>
 
-    <!-- Floating cards -->
-    <div class="floating-card card-1"></div>
-    <div class="floating-card card-2"></div>
+    <div class="cloth-readout" aria-hidden="true">
+        <p>Milled worsted &middot; <span data-lay></span></p>
+        <p>2/2 herringbone &middot; graphite</p>
+        <p>Flatness <span data-flat></span></p>
+        <p class="coords" data-cursor></p>
+    </div>
 
     <!-- Main content -->
     <div class="container">
         <div class="hero">
-            <h1 class="tagline">
-                <span class="highlight">Made to order</span> fashion
-                <span class="tech">POWERED BY ROBOTICS</span>
-            </h1>
-            
-            <p class="description">
-                Where craftsmanship meets precision automation.
-                <br>
-                The future of sustainable, personalized fashion.
-            </p>
+            <h1 class="headline">A new era of textile manufacturing.</h1>
+            <div class="after-headline">
 
-            <form class="waitlist-form" onsubmit="handleSubmit(event)">
+            <form class="waitlist-form" data-source="hanns-landing" onsubmit="handleSubmit(event)">
                 <input 
                     type="email" 
                     class="email-input" 
-                    placeholder="Enter your email" 
+                    placeholder="your email" aria-label="Email" 
                     required
-                    pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
                 />
-                <button type="submit" class="submit-btn">JOIN WAITLIST</button>
+                <button type="submit" class="submit-btn">Hear first <span aria-hidden="true">&rarr;</span></button>
+                <div class="status" id="status" role="status"></div>
             </form>
 
-            <div class="status" id="status" style="display: none;">
-                Welcome to the future of fashion.
+            <ul class="label">
+                <li>Local</li>
+                <li>Made to order</li>
+                <li>Responsive</li>
+            </ul>
+
             </div>
         </div>
     </div>
 
-    <!-- Ticker -->
-    <div class="ticker">
-        <div class="ticker-content">
-            <span class="ticker-item">Zero Waste</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Made to Order</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Precision Crafted</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Sustainably Automated</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Zero Waste</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Made to Order</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Precision Crafted</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Sustainably Automated</span>
-            <span class="ticker-item">•</span>
-        </div>
-    </div>
+    <footer class="company">
+        <p>Brands, mills, engineers and roboticists: <a href="mailto:hello@hanns.ai">hello@hanns.ai</a></p>
+        <p>Hanns Technologies Ltd · London · <a href="privacy.html">Privacy</a></p>
+    </footer>
 
     <script>
+        // the readout appears only if the wool is drawn; flatness changes as the cloth is touched
+        (() => {
+            const box = document.querySelector('.cloth-readout'), cloth = document.querySelector('.wool-bg');
+            if (!box || !cloth) return;
+            const lay = box.querySelector('[data-lay]'), flat = box.querySelector('[data-flat]');
+            const cursor = box.querySelector('[data-cursor]');
+            // with reduced motion the cloth is a still picture and does not answer a touch, so don't invite one
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) cursor.hidden = true;
+            // +04.9 / \u221205.5: always signed (a true minus sign), two figures before the point, so the line never jitters
+            const num = (v) => (v < 0 ? '\u2212' : '+') + Math.abs(v).toFixed(1).padStart(4, '0');
+            const shown = [0, 0, 0], target = [0, 0, 0];
+            let latest = null, timer = 0, ticking = false;
+            const draw = () => {
+                cursor.innerHTML = ['X', 'Y', 'Z'].map((a, k) => `<i>${a}</i><b>${num(shown[k])}</b>`).join('   ');
+            };
+            const tick = () => { // the figures run to the new position over a few frames, as a machine readout does
+                let moving = false;
+                for (let k = 0; k < 3; k++) {
+                    const d = target[k] - shown[k];
+                    shown[k] = Math.abs(d) < 0.05 ? target[k] : shown[k] + d * 0.3;
+                    moving = moving || shown[k] !== target[k];
+                }
+                draw();
+                ticking = moving && requestAnimationFrame(tick);
+            };
+            draw();
+            cursor.classList.add('idle');
+            const show = () => {
+                timer = 0;
+                lay.textContent = latest.lay;
+                flat.textContent = latest.flatness.toFixed(4);
+                cursor.classList.toggle('idle', !latest.cursor);
+                if (latest.cursor) {
+                    // shown in a frame turned to face the viewer (half a turn about the vertical), so moving right reads as +X
+                    target[0] = -latest.cursor[0]; target[1] = latest.cursor[1]; target[2] = -latest.cursor[2];
+                    if (!ticking) ticking = requestAnimationFrame(tick);
+                }
+                box.classList.add('on');
+            };
+            // sit above the footer, and step aside if the form is too close
+            const foot = document.querySelector('.company'), form = document.querySelector('.after-headline');
+            const place = () => {
+                if (foot) document.documentElement.style.setProperty('--foot-h', foot.offsetHeight + 'px');
+                box.classList.remove('crowded');
+                if (form && box.getBoundingClientRect().top < form.getBoundingClientRect().bottom + 24) box.classList.add('crowded');
+            };
+            place();
+            addEventListener('resize', place);
+            document.fonts && document.fonts.ready.then(place);
+            document.addEventListener('animationend', place); // the page slides up as it fades in, so measure again once it has landed
+            // at most about eight updates a second, always ending on the latest value; the cursor line follows the pointer
+            cloth.addEventListener('cloth', (e) => {
+                latest = e.detail;
+                if (!timer) timer = setTimeout(show, box.classList.contains('on') ? 120 : 0);
+            });
+        })();
+
         // Google Apps Script Web App URL for form submission
         const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxTBOqH4RorO5FuSe4WwT5x2WTW1lYHHomn4xj-z-xNlJXbVFM4Fx621kJrD7DXc-Ce9A/exec';
-
-        // Parallax effect on mouse move
-        document.addEventListener('mousemove', (e) => {
-            const grid = document.querySelector('.cutting-grid');
-            
-            const x = e.clientX / window.innerWidth;
-            const y = e.clientY / window.innerHeight;
-            
-            // Subtle grid movement
-            if (grid) {
-                grid.style.transform = `translate(${x * 5}px, ${y * 5}px)`;
-            }
-        });
 
         // Form submission
         async function handleSubmit(event) {
@@ -538,7 +648,7 @@
             const button = event.target.querySelector('.submit-btn');
             
             // Update UI to show loading
-            button.textContent = 'JOINING...';
+            button.textContent = 'Sending';
             button.disabled = true;
             
             try {
@@ -552,7 +662,7 @@
                     body: JSON.stringify({
                         email: email,
                         timestamp: new Date().toISOString(),
-                        source: 'hanns-landing',
+                        source: event.target.dataset.source || 'hanns-landing',
                         userAgent: navigator.userAgent
                     })
                 });
@@ -560,51 +670,33 @@
                 // Since mode is 'no-cors', we won't get a readable response
                 // but the request will go through
                 
-                // Show success message
-                status.style.display = 'block';
-                status.textContent = `Welcome to the future of fashion. We'll be in touch.`;
-                button.textContent = 'JOINED';
-                button.style.background = 'var(--lichen-green)';
-                button.style.color = 'var(--chalk-beige)';
+                // the button is the confirmation; the status line is read aloud, not shown
+                status.classList.remove('error');
+                status.textContent = `Thank you. We'll be in touch.`;
+                button.textContent = 'Thank you';
                 event.target.querySelector('.email-input').value = '';
-                
-                // Optional: Track with Google Analytics if you have it
-                if (typeof gtag !== 'undefined') {
-                    gtag('event', 'waitlist_signup', {
-                        'event_category': 'engagement',
-                        'event_label': email
-                    });
-                }
                 
                 // Reset after a delay
                 setTimeout(() => {
-                    button.textContent = 'JOIN WAITLIST';
-                    button.style.background = '';
-                    button.style.color = '';
+                    button.innerHTML = 'Hear first <span aria-hidden="true">&rarr;</span>';
                     button.disabled = false;
-                    status.style.display = 'none';
+                    status.textContent = '';
                 }, 5000);
                 
             } catch (error) {
                 console.error('Error:', error);
-                status.style.display = 'block';
+                status.classList.add('error');
                 status.textContent = 'Something went wrong. Please try again.';
-                status.style.color = 'var(--russet-plum)';
-                button.textContent = 'JOIN WAITLIST';
+                button.innerHTML = 'Hear first <span aria-hidden="true">&rarr;</span>';
                 button.disabled = false;
                 
                 setTimeout(() => {
-                    status.style.display = 'none';
-                    status.style.color = '';
-                }, 3000);
+                    status.classList.remove('error');
+                    status.textContent = '';
+                }, 4000);
             }
         }
 
-        // Add subtle animation to tagline on load
-        window.addEventListener('load', () => {
-            const tagline = document.querySelector('.tagline');
-            tagline.style.animation = 'fadeInUp 1s ease-out';
-        });
     </script>
     <script src="wool-background.js" defer></script>
 </body>

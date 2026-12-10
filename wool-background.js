@@ -1,8 +1,8 @@
 /* Wool background for hanns.ai.
    A close, photograph-like swatch of graphite herringbone wool, rendered live in WebGL2 with no libraries:
    fine 2/2 herringbone with felting, stray fibres and depth of field, lying in soft folds that are drawn
-   fresh on each visit. It is almost still: a slow light drift, and the cloth gives under the cursor like a
-   light, low-friction touch, then eases back.
+   fresh on each visit. It is almost still: a slow light drift. Hovering rests a fingertip on the cloth and it
+   eases back; pressing and dragging flattens folds, rucks the cloth ahead of the hand, and most of that stays.
    Without WebGL2 nothing happens and the page keeps its own background. With reduced motion it draws one
    still frame and does not respond to the cursor. */
 (() => {
@@ -23,9 +23,16 @@
 
   // ---------- viewport and pointer ----------
   let W = innerWidth, H = innerHeight, small = W < 768;
-  const ptr = { x: -1e4, y: -1e4, t: -1e4 };
+  const ptr = { x: -1e4, y: -1e4, t: -1e4, down: false };
   addEventListener('pointermove', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now(); }, { passive: true });
-  const pointerActive = () => performance.now() - ptr.t < 1200;
+  // a press counts only when it starts on the cloth, not on the form or a link
+  addEventListener('pointerdown', (e) => {
+    if (e.target.closest && e.target.closest('a, button, input, label, form, select, textarea')) return;
+    ptr.down = true; ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now();
+  }, { passive: true });
+  const lift = () => { ptr.down = false; };
+  addEventListener('pointerup', lift, { passive: true }); addEventListener('pointercancel', lift, { passive: true }); addEventListener('blur', lift);
+  const pointerActive = () => ptr.down || performance.now() - ptr.t < 1200;
 
   // ---------- shared GL pieces ----------
   const T_VS = `#version 300 es
@@ -79,14 +86,30 @@
     const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; };
     const yarnP = (f) => { const d = Math.abs(f - 0.5) / 0.52; return d >= 1 ? 0 : Math.pow(1 - d * d, 0.4); };
     const hgt = new Float32Array(S * S), alb = new Uint8Array(S * S * 4);
+    // 2/2 herringbone: the twill turns every 8 ends with a clean break, not a pointed chevron. At each turn
+    // the end is the opposite of its neighbour on every pick, which draws the crisp cut line of a real
+    // herringbone. warpUp[cj][ci]: end ci is over pick cj.
+    const md = (a, n) => ((a % n) + n) % n;
+    const warpUp = [];
+    for (let cj = 0; cj < NT; cj++) {
+      warpUp.push([]);
+      for (let ci = 0; ci < NT; ci++) warpUp[cj].push(md((ci >> 3) & 1 ? cj - ci + 1 : cj + ci, 4) < 2);
+    }
+    // where a float sits within its run (a run is one to three threads long; most are two), so each float arches once
+    const run = (isWarp, ci, cj) => {
+      const at = (k) => (isWarp ? warpUp[md(k, NT)][ci] : !warpUp[cj][md(k, NT)]);
+      const i = isWarp ? cj : ci; let a = i, b = i;
+      while (a > i - 4 && at(a - 1)) a--;
+      while (b < i + 4 && at(b + 1)) b++;
+      return [i - a, b - a + 1];
+    };
+    const arch = (pos, len, f) => 0.55 + 0.45 * Math.pow(Math.sin((Math.PI * (pos + f)) / len), 0.6);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const ci = Math.floor(x / T), cj = Math.floor(y / T);
-      const dir = (ci >> 3) & 1 ? -1 : 1; // herringbone: the twill turns every 8 ends
-      const ph = (((dir * ci + cj) % 4) + 4) % 4;
       const fx = ((x % T) + 0.5) / T, fy = ((y % T) + 0.5) / T;
       let aw, af;
-      if (ph < 2) { aw = 0.55 + 0.45 * Math.pow(Math.sin((Math.PI * (ph + fy)) / 2), 0.6); af = 0.3; }
-      else { const k = ph - 2; af = 0.55 + 0.45 * Math.pow(Math.sin((Math.PI * (k + (dir > 0 ? fx : 1 - fx))) / 2), 0.6); aw = 0.3; }
+      if (warpUp[cj][ci]) { const [p, l] = run(true, ci, cj); aw = arch(p, l, fy); af = 0.3; }
+      else { const [p, l] = run(false, ci, cj); af = arch(p, l, fx); aw = 0.3; }
       const hw = aw * yarnP(fx), hf = af * yarnP(fy);
       const isWarp = hw >= hf, h = Math.max(hw, hf), o = y * S + x;
       hgt[o] = h;
@@ -196,8 +219,10 @@
     // hairy yarns: jitter the weave lookup at fibre scale so chevron edges are ragged, not ruled
     vec2 jit = vec2(vnoise(vUv * 3.1), vnoise(vUv * 3.1 + 7.3)) - 0.5;
     jit += (vec2(vnoise(vUv * 0.9 + 2.0), vnoise(vUv * 0.9 + 11.0)) - 0.5) * 0.8;
-    vec2 uv = (vUv + jit * 0.45) / 32.0;
-    float felt = mix(0.45, 0.9, smoothstep(0.3, 0.7, fbm(vUv / 26.0 + 9.1)));
+    // real twill lines wander a little: the cloth was woven and finished, not ruled
+    vec2 wander = (vec2(fbm(vUv / 90.0), fbm(vUv / 90.0 + 5.2)) - 0.5) * 2.2;
+    vec2 uv = (vUv + wander + jit * 0.45) / 32.0;
+    float felt = mix(0.55, 0.95, smoothstep(0.3, 0.7, fbm(vUv / 26.0 + 9.1)));
     // surface fibres crossing the yarns: they blur the edges of the chevrons
     float fa = texture(uFib, vUv / 34.0 + vec2(0.13, 0.57)).r, fb = texture(uFib, vUv / 21.0 + vec2(0.71, 0.29)).r;
     float fibre = max(fa, fb);  // where milling has matted the weave
@@ -206,7 +231,11 @@
     tn.xy += (vec2(fa, fb) - 0.25) * 0.5;
     vec3 n = normalize(T * tn.x + B * tn.y + N * tn.z);
     vec3 alb = pow(texture(uAlb, uv).rgb, vec3(2.2));
-    alb = heather(mix(alb, avgAlb(), felt * 0.55));
+    alb = heather(mix(alb, avgAlb(), felt * 0.68));
+    // uneven yarns: each end and pick a shade apart, with thicker and thinner stretches along it
+    vec2 yarn = floor(vUv + wander);
+    float slubW = vnoise(vec2(yarn.x * 0.61, vUv.y / 23.0)), slubF = vnoise(vec2(vUv.x / 23.0, yarn.y * 0.61 + 3.0));
+    alb *= (0.9 + 0.2 * slubW) * (0.9 + 0.2 * slubF);
     alb *= 0.8 + 0.75 * fibre;
     vec4 h1 = texture(uHair, vUv / 250.0), h2 = texture(uHair, vUv / 343.0 + vec2(0.37, 0.71));
     vec4 hr = h1.r > h2.r ? h1 : h2;
@@ -215,6 +244,8 @@
     float sh = vSh;
     float key = max(0.0, (dot(n, uL) + 0.45) / 1.45);              // wrapped: light soaks into a felted surface
     float sky = 0.55 + 0.45 * dot(n, vec3(0.0, 1.0, 0.0));
+    // in shadow the weave all but disappears into one tone, as it does in a photograph
+    alb = mix(heather(avgAlb()), alb, 0.45 + 0.55 * smoothstep(0.05, 0.6, key * sh));
     float NoV = clamp(dot(N, V), 0.0, 1.0);
     float sheen = pow(1.0 - NoV, 3.0) * (0.35 + 0.65 * max(0.0, dot(N, uL))) * sh;
     float cav = mix(0.7, 1.0, smoothstep(0.1, 0.7, nh.a) * (1.0 - felt) + felt);
@@ -229,11 +260,13 @@
     float NoV = clamp(dot(N, V), 0.0, 1.0);
     vec2 fu = (vUv + uBend * uLayerT) / 128.0;
     float f = texture(uFib, fu).r;
-    float a = smoothstep(uLayerT, uLayerT + 0.18, f) * (1.0 - uLayerT) * (0.12 + 0.55 * pow(1.0 - NoV, 2.0));
+    // the light sits behind the folds, so loose fibres along a fold's edge catch it as a soft halo
+    float rim = pow(1.0 - NoV, 3.0) * (0.35 + 0.65 * max(0.0, -dot(V, uL)));
+    float a = smoothstep(uLayerT, uLayerT + 0.18, f) * (1.0 - uLayerT) * (0.12 + 0.55 * pow(1.0 - NoV, 2.0) + 0.6 * rim);
     if (a < 0.008) discard;
     vec3 alb = heather(avgAlb()) * 1.35;
     float key = max(0.0, (dot(N, uL) + 0.5) / 1.5) * vSh;
-    vec3 c = alb * (uKeyCol * key * 2.2 + uFill * 0.3) * vAo + alb * uKeyCol * pow(1.0 - NoV, 2.0) * 1.2 * vSh;
+    vec3 c = alb * (uKeyCol * key * 2.2 + uFill * 0.3) * vAo + alb * uKeyCol * (pow(1.0 - NoV, 2.0) * 1.2 + rim * 2.4) * vSh;
     outColor = vec4(tone(c), a);
   }`;
   const F_POST_VS = `#version 300 es
@@ -519,19 +552,27 @@
     // oy: dent or lift, ox/oz: the weave dragged sideways. Each springs back to rest and spreads to its neighbours.
     const oy = new Float32Array(N), vy = new Float32Array(N), ox = new Float32Array(N), vx = new Float32Array(N);
     const oz = new Float32Array(N), vz = new Float32Array(N), yT = Float32Array.from(py), aoD = Float32Array.from(ao);
+    // where the cloth now lies after being handled: the live layer springs back to this, not to the first lay.
+    // Wool recovers a little of a deformation and keeps the rest, as cloth on a table stays where it is pushed.
+    const ryR = new Float32Array(N), rxR = new Float32Array(N), rzR = new Float32Array(N);
+    // flatness: the cloth's footprint over its true surface area (1 is a sheet lying perfectly flat).
+    // Reported to the page as a 'cloth' event on the canvas, with the lay and seed.
+    let flatSum = 0, report = false;
     function rebuild() {
+      flatSum = 0;
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const k = j * nx + i, l = i > 0 ? k - 1 : k, r = i < nx - 1 ? k + 1 : k, u = j > 0 ? k - nx : k, d = j < nz - 1 ? k + nx : k;
         const gx = gxB[k] + (oy[r] - oy[l]) / ((r - l) * st), gz = gzB[k] + (oy[d] - oy[u]) / (((d - u) / nx) * st);
         const nl = Math.hypot(gx, 1, gz), tl = Math.hypot(1, gx), bl = Math.hypot(1, gz);
         yT[k] = py[k] + oy[k];
         pos[k * 3] = px[k] + ox[k]; pos[k * 3 + 1] = yT[k]; pos[k * 3 + 2] = pz[k] + oz[k];
-        nor[k * 3] = -gx / nl; nor[k * 3 + 1] = 1 / nl; nor[k * 3 + 2] = -gz / nl;
+        nor[k * 3] = -gx / nl; nor[k * 3 + 1] = 1 / nl; nor[k * 3 + 2] = -gz / nl; flatSum += 1 / nl;
         const t0 = 1 / tl, t1 = gx / tl, b1 = gz / bl, b2 = 1 / bl;
         tan[k * 3] = t0 * cr; tan[k * 3 + 1] = t1 * cr - b1 * sr; tan[k * 3 + 2] = -b2 * sr;
         bit[k * 3] = t0 * sr; bit[k * 3 + 1] = t1 * sr + b1 * cr; bit[k * 3 + 2] = b2 * cr;
         aoD[k] = ao[k] * Math.max(0.6, Math.min(1.06, 1 + 0.09 * oy[k])); // dents sit in their own shade
       }
+      report = true;
     }
     rebuild();
 
@@ -559,7 +600,17 @@
     const eye = [0, 44, -38], target = [0, 0, 8];
     const VP = m4mul(m4persp((38 * Math.PI) / 180, W / H, 1, 400), m4look(eye, target, [0, 1, 0]));
     const focus = Math.hypot(eye[1], eye[2] - 2);
-    const SHELLS = small ? 5 : 8, FUZZ = 0.16;
+
+    // ---- reported to the page: the lay, seed and flatness, and where the cursor meets the cloth (x, height, z) ----
+    let lastReport = -1e9, wasLive = false;
+    function reportCloth() {
+      const on = pointerActive() && hit;
+      cvGL.dispatchEvent(new CustomEvent('cloth', { detail: {
+        lay: LAY.replace('classic-', ''), seed: SEED, flatness: flatSum / N, cursor: on ? [hit.x, hit.y, hit.z] : null,
+      } }));
+      report = false; lastReport = performance.now();
+    }
+    const SHELLS = small ? 5 : 8, FUZZ = 0.22;
     const cw = COLOURWAYS[WOOL]();
     // greyscale colourways get neutral light, grey flecks and a neutral surround; the others keep their warmth
     const lumP = (0.3 * P.peat[0] + 0.59 * P.peat[1] + 0.11 * P.peat[2]) / 255;
@@ -583,7 +634,7 @@
         if (h > -1e8 && q[1] <= h) {
           let a = prev, b = tt;
           for (let n = 0; n < 8; n++) { const m = (a + b) / 2, qm = at(m); if (qm[1] <= sampleY(qm[0], qm[2])) b = m; else a = m; }
-          const hp = at(b); return { x: hp[0], z: hp[2] };
+          const hp = at(b); return { x: hp[0], y: hp[1], z: hp[2] };
         }
         prev = tt;
       }
@@ -591,14 +642,21 @@
     }
 
     const RT = small ? 3.4 : 4.4;           // radius of the touch, in world units
-    const K = 12, KT = 22, KC = 700, KCT = 1100, DAMP = 11, DAMPC = 34, PRESS = 120, MU = 0.6, BUNCH = 0.05;
-    let contact = 0, hit = null, hvx = 0, hvz = 0, energy = 0, dirty = false;
+    const K = 12, KT = 22, KC = 700, KCT = 1100, DAMP = 11, DAMPC = 34;
+    const PRESS = 150, MU = 0.8, RUCK = 0.07, TAUT = 0.35, RING = 1.4, KEEP = 0.7, SET = 2.5;
+    // how much a node can give: a raised fold flattens towards the broad lie of the cloth; cloth already flat on the table hardly moves
+    const crest = new Float32Array(N), give = new Float32Array(N);
+    for (let k = 0; k < N; k++) { const r = py[k] - sm[k]; crest[k] = Math.min(1, Math.max(0, r / 1.6)); give[k] = Math.max(0.15, r + 0.35); }
+    let contact = 0, hit = null, hvx = 0, hvz = 0, energy = 0, dirty = false, pressing = 0;
     function step(_dt, time) {
       t = time;
       if (pointerActive()) lb += ((ptr.x / W - 0.5) * 0.3 - lb) * 0.02;
       if (reduceMotion) return;
       const DT = 1 / 60, live = pointerActive();
-      contact += ((live ? 1 : 0) - contact) * (live ? 0.18 : 0.04);
+      // hovering rests a fingertip's weight on the cloth; pressing puts a hand on it
+      const want = live ? (ptr.down ? 1 : 0.3) : 0;
+      contact += (want - contact) * (want > contact ? 0.18 : 0.05);
+      pressing += ((ptr.down ? 1 : 0) - pressing) * 0.12;
       if (live) {
         const h = pick(ptr.x, ptr.y);
         if (h && hit) {
@@ -606,35 +664,57 @@
           if (s0 > 160) { rx *= 160 / s0; rz *= 160 / s0; }
           hvx += (rx - hvx) * 0.35; hvz += (rz - hvz) * 0.35;
         }
-        hit = h;
+        hit = h; report = true;
       } else { hvx *= 0.85; hvz *= 0.85; }
+      if (live !== wasLive) { wasLive = live; report = true; }
       if (contact < 0.005 && energy < 1e-4) return;
       const R2 = RT * RT, sp = Math.hypot(hvx, hvz), ux = sp > 1e-3 ? hvx / sp : 0, uz = sp > 1e-3 ? hvz / sp : 0;
+      const phase = hit ? (hit.x * 0.7 + hit.z * 0.3) : 0;
       let en = 0;
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const k = j * nx + i, l = i > 0 ? k - 1 : k, r = i < nx - 1 ? k + 1 : k, u = j > 0 ? k - nx : k, d = j < nz - 1 ? k + nx : k;
+        const ey = oy[k] - ryR[k], ex = ox[k] - rxR[k], ez = oz[k] - rzR[k];
         // heavy wool: well over critical damping, plus damping between neighbours so no ripples run through it
-        let ay = -K * oy[k] - DAMP * vy[k] + KC * ((oy[l] + oy[r] + oy[u] + oy[d]) * 0.25 - oy[k]) + DAMPC * ((vy[l] + vy[r] + vy[u] + vy[d]) * 0.25 - vy[k]);
-        let ax = -KT * ox[k] - DAMP * vx[k] + KCT * ((ox[l] + ox[r] + ox[u] + ox[d]) * 0.25 - ox[k]) + DAMPC * ((vx[l] + vx[r] + vx[u] + vx[d]) * 0.25 - vx[k]);
-        let az = -KT * oz[k] - DAMP * vz[k] + KCT * ((oz[l] + oz[r] + oz[u] + oz[d]) * 0.25 - oz[k]) + DAMPC * ((vz[l] + vz[r] + vz[u] + vz[d]) * 0.25 - vz[k]);
+        let ay = -K * ey - DAMP * vy[k] + KC * ((oy[l] + oy[r] + oy[u] + oy[d]) * 0.25 - oy[k]) + DAMPC * ((vy[l] + vy[r] + vy[u] + vy[d]) * 0.25 - vy[k]);
+        let ax = -KT * ex - DAMP * vx[k] + KCT * ((ox[l] + ox[r] + ox[u] + ox[d]) * 0.25 - ox[k]) + DAMPC * ((vx[l] + vx[r] + vx[u] + vx[d]) * 0.25 - vx[k]);
+        let az = -KT * ez - DAMP * vz[k] + KCT * ((oz[l] + oz[r] + oz[u] + oz[d]) * 0.25 - oz[k]) + DAMPC * ((vz[l] + vz[r] + vz[u] + vz[d]) * 0.25 - vz[k]);
         if (hit && contact > 0.005) {
           const dx = px[k] - hit.x, dz = pz[k] - hit.z, d2 = dx * dx + dz * dz;
-          if (d2 < R2 * 9) {
+          if (d2 < R2 * 16) {
             const w = Math.exp(-d2 / R2) * contact;
-            ay -= PRESS * w * (0.55 + 0.45 * Math.min(1.5, Math.max(0, py[k] / 6)));  // crests give more than valleys
-            ax += MU * w * hvx; az += MU * w * hvz;                                 // low friction: only a little drag
-            const along = dx * ux + dz * uz - RT * 1.25, perp = dx * uz - dz * ux;     // a small ruck pushed ahead of the slide
-            ay += BUNCH * sp * contact * Math.exp(-(along * along) / (R2 * 0.35) - (perp * perp) / (R2 * 1.2)) * 6;
+            // 1. only raised cloth gives under the touch
+            ay -= PRESS * w * (0.08 + 0.92 * crest[k]);
+            // the cloth pressed out of the fold has to go somewhere: it rises in short wrinkles running out from the touch
+            const dd = Math.sqrt(d2), ringW = Math.exp(-((dd - RT * 1.7) ** 2) / (R2 * 0.3));
+            const spokes = 0.5 + 0.5 * Math.cos(5 * Math.atan2(dz, dx) + phase);
+            ay += RING * PRESS * 0.12 * contact * ringW * spokes * (0.3 + 0.7 * crest[k]);
+            // 3. dragging: friction slides the cloth along, it piles into two or three folds ahead and lies taut behind
+            ax += MU * w * hvx; az += MU * w * hvz;
+            const along = dx * ux + dz * uz, perp = dx * uz - dz * ux, side = Math.exp(-(perp * perp) / (R2 * 1.6));
+            const ahead = along > 0 ? Math.max(0, Math.sin((along / RT) * 2.6 - 1.2)) * Math.exp(-along / (RT * 2.2)) : 0;
+            ay += RUCK * sp * contact * side * ahead * 6;
+            if (along < 0) ay -= TAUT * sp * contact * side * Math.exp(along / (RT * 1.5)) * crest[k];
           }
         }
         vy[k] += ay * DT; vx[k] += ax * DT; vz[k] += az * DT;
-        en += vy[k] * vy[k] + oy[k] * oy[k] + vx[k] * vx[k] + vz[k] * vz[k];
+        en += vy[k] * vy[k] + ey * ey + vx[k] * vx[k] + vz[k] * vz[k];
       }
       for (let k = 0; k < N; k++) {
-        oy[k] = Math.max(-4.2, oy[k] + vy[k] * DT); ox[k] += vx[k] * DT; oz[k] += vz[k] * DT;
+        // a fold can be pressed flat, but not through the table
+        oy[k] = Math.max(-give[k], Math.min(3.5, oy[k] + vy[k] * DT)); ox[k] += vx[k] * DT; oz[k] += vz[k] * DT;
+        // 2. while pressed, the cloth takes a set: most of the new shape stays once the hand lifts
+        if (pressing > 0.02) {
+          const a = SET * DT * pressing;
+          ryR[k] += (KEEP * oy[k] - ryR[k]) * a;
+          rxR[k] = Math.max(-3, Math.min(3, rxR[k] + (KEEP * ox[k] - rxR[k]) * a)); // however much it is played with,
+          rzR[k] = Math.max(-3, Math.min(3, rzR[k] + (KEEP * oz[k] - rzR[k]) * a)); // the weave never slides far
+        }
       }
       energy = en / N;
-      if (energy < 1e-4 && contact < 0.005) { oy.fill(0); vy.fill(0); ox.fill(0); vx.fill(0); oz.fill(0); vz.fill(0); energy = 0; }
+      if (energy < 1e-4 && contact < 0.005) {
+        for (let k = 0; k < N; k++) { oy[k] = ryR[k]; ox[k] = rxR[k]; oz[k] = rzR[k]; }
+        vy.fill(0); vx.fill(0); vz.fill(0); energy = 0;
+      }
       dirty = true;
     }
     function setUniforms(u) {
@@ -646,6 +726,7 @@
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FGL.tex.alb); gl.uniform1i(u.uAlb, 0);
     }
     function draw(force) {
+      if (report && performance.now() - lastReport > 120) reportCloth();
       const active = dirty || contact > 0.005;
       if (frameNo++ % 3 && !force && !reduceMotion && !active) return; // nearly still: 20 frames a second is plenty unless touched
       if (dirty) {
@@ -702,6 +783,7 @@
   let sim = null, raf = 0, clock = 0;
   function frame() {
     raf = requestAnimationFrame(frame);
+    if (scrollY > H) return; // scrolled past it: nothing to draw
     clock += 1 / 60;
     sim.step(1 / 60, clock);
     sim.draw();

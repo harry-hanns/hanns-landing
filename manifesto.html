@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manifesto · hanns</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="A new era of textile manufacturing. Building robots that handle fabric, in London.">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="theme-color" content="#1f1e1d">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://hanns.ai/manifesto.html">
+    <meta property="og:site_name" content="hanns">
+    <meta property="og:title" content="Manifesto · hanns">
+    <meta property="og:description" content="A new era of textile manufacturing. Building robots that handle fabric, in London.">
+    <meta property="og:image" content="https://hanns.ai/og.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="hanns. over dark herringbone wool">
+    <meta name="twitter:card" content="summary_large_image">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --chalk-beige: #f3efea;
+            --peat-black: #2e2b28;
+            --flint-grey: #76706b;
+            --bracken-brown: #8c5f3e;
+            --lichen-green: #7d8b6f;
+            --russet-plum: #8b5147;
+            --overcast-blue: #a9b6c3;
+            --ink: #1f1e1d;
+        }
+
+        body {
+            font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--ink);
+            color: var(--chalk-beige);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Wool background (wool-background.js), shown behind the opening screen only */
+        .wool-bg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1.2s ease;
+        }
+
+        .wool-on .wool-bg {
+            opacity: 1;
+        }
+
+        nav {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 3.5rem 4.5rem 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            pointer-events: none;
+        }
+
+        nav a {
+            pointer-events: auto;
+            color: var(--chalk-beige);
+            text-decoration: none;
+        }
+
+        .logo {
+            font-size: clamp(1.375rem, 1.05rem + 0.65vw, 1.875rem);   /* as on the front page */
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        .logo::after {
+            content: '.';
+            color: var(--bracken-brown);
+        }
+
+        /* Corner marks, as on the front page, framing the opening screen */
+        .frame {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .frame i {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            border: 0 solid rgba(243, 239, 234, 0.35);
+        }
+
+        .frame .tl { top: 24px; left: 24px; border-top-width: 1px; border-left-width: 1px; }
+        .frame .tr { top: 24px; right: 24px; border-top-width: 1px; border-right-width: 1px; }
+        .frame .bl { bottom: 24px; left: 24px; border-bottom-width: 1px; border-left-width: 1px; }
+        .frame .br { bottom: 24px; right: 24px; border-bottom-width: 1px; border-right-width: 1px; }
+
+        @media (max-width: 768px) {
+            .frame i { width: 22px; height: 22px; }
+            .frame .tl, .frame .tr { top: 14px; }
+            .frame .bl, .frame .br { bottom: 14px; }
+            .frame .tl, .frame .bl { left: 14px; }
+            .frame .tr, .frame .br { right: 14px; }
+        }
+
+        /* Opening screen */
+        .opening {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 6rem 2rem 4rem;
+        }
+
+        .kicker {
+            font-size: 0.85rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--chalk-beige);
+            opacity: 0.75;
+            margin-bottom: 1.5rem;
+        }
+
+        h1 {
+            font-size: clamp(2.8rem, 8vw, 6.5rem);
+            font-weight: 400;
+            line-height: 1;
+            letter-spacing: -0.035em;
+        }
+
+        .scroll-cue {
+            position: absolute;
+            bottom: 2.5rem;
+            font-size: 0.8rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--chalk-beige);
+            opacity: 0.75;
+        }
+
+        /* The text, on solid ground so it reads easily */
+        main {
+            position: relative;
+            z-index: 1;
+            background: var(--ink);
+            border-top: 1px solid rgba(243, 239, 234, 0.12);
+        }
+
+        section {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 6rem 1.5rem 0;
+        }
+
+        section:last-of-type {
+            padding-bottom: 6rem;
+        }
+
+        .numeral {
+            display: block;
+            font-size: 0.85rem;
+            letter-spacing: 0.12em;
+            color: rgba(243, 239, 234, 0.6);
+            margin-bottom: 0.75rem;
+        }
+
+        h2 {
+            font-size: clamp(1.8rem, 4vw, 2.6rem);
+            font-weight: 400;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            margin-bottom: 1.75rem;
+        }
+
+        p {
+            font-size: 1.15rem;
+            font-weight: 400;
+            color: var(--chalk-beige);
+            margin-bottom: 1.25rem;
+        }
+
+        p strong {
+            font-weight: 500;
+            color: var(--chalk-beige);
+        }
+
+        /* Eleven shifts */
+        .timeline {
+            list-style: none;
+            border-top: 1px solid rgba(243, 239, 234, 0.12);
+            margin: 2rem 0 1.5rem;
+        }
+
+        .timeline li {
+            display: grid;
+            grid-template-columns: 9.5rem 1fr;
+            gap: 1.5rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid rgba(243, 239, 234, 0.12);
+        }
+
+        .timeline .when {
+            font-size: 0.95rem;
+            font-variant-numeric: tabular-nums;
+            color: rgba(243, 239, 234, 0.6);
+            padding-top: 0.1rem;
+        }
+
+        .timeline .what {
+            font-size: 1.05rem;
+            font-weight: 400;
+            color: var(--chalk-beige);
+        }
+
+        .timeline .what b {
+            display: block;
+            font-weight: 500;
+            color: var(--chalk-beige);
+        }
+
+        .timeline li.next .when,
+        .timeline li.next .what b {
+            color: var(--chalk-beige);
+        }
+
+        .timeline li.next {
+            border-bottom-color: rgba(243, 239, 234, 0.45);
+        }
+
+        /* Lessons and doors */
+        .lessons {
+            list-style: none;
+            margin: 1.75rem 0;
+        }
+
+        .lessons li {
+            font-size: 1.05rem;
+            font-weight: 400;
+            color: var(--chalk-beige);
+            padding: 0.9rem 0 0.9rem 1.5rem;
+            border-left: 1px solid rgba(243, 239, 234, 0.25);
+            margin-bottom: 0.75rem;
+        }
+
+        .lessons b {
+            font-weight: 500;
+            color: var(--chalk-beige);
+        }
+
+        .doors {
+            display: grid;
+            gap: 1px;
+            background: rgba(243, 239, 234, 0.12);
+            border: 1px solid rgba(243, 239, 234, 0.12);
+            margin: 2rem 0;
+        }
+
+        .door {
+            background: var(--ink);
+            padding: 1.5rem;
+        }
+
+        .door h3 {
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 0.6rem;
+        }
+
+        .door p {
+            font-size: 1.05rem;
+            margin: 0;
+        }
+
+        /* Form: one underlined line, as on the front page */
+        .waitlist-form {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            width: min(420px, 100%);
+            margin-top: 2rem;
+            border-bottom: 1px solid rgba(243, 239, 234, 0.35);
+            transition: border-color 0.3s ease;
+        }
+
+        .waitlist-form:focus-within {
+            border-color: var(--chalk-beige);
+        }
+
+        .email-input {
+            flex: 1;
+            min-width: 0;
+            min-height: 44px;
+            padding: 0.6rem 0;
+            border: none;
+            background: none;
+            color: var(--chalk-beige);
+            font: inherit;
+            font-size: 1rem;   /* 16px: any smaller and iPhones zoom the page when the field is tapped */
+            border-radius: 0;
+        }
+
+        .email-input::placeholder {
+            color: rgba(243, 239, 234, 0.75);
+        }
+
+        .email-input:focus {
+            outline: none;
+        }
+
+        .submit-btn {
+            flex: none;
+            min-height: 44px;
+            padding: 0.6rem 0;
+            background: none;
+            border: none;
+            color: var(--chalk-beige);
+            font: inherit;
+            font-size: 0.8rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .submit-btn span {
+            display: inline-block;
+            margin-left: 0.3em;
+            transition: transform 0.3s ease;
+        }
+
+        .submit-btn:hover span,
+        .submit-btn:focus-visible span {
+            transform: translateX(3px);
+        }
+
+        .submit-btn:focus-visible {
+            outline: 1px solid var(--chalk-beige);
+            outline-offset: 4px;
+        }
+
+        .submit-btn:disabled {
+            cursor: default;
+            opacity: 0.75;
+        }
+
+        /* The button says "Thank you"; this line is read aloud by screen readers and is shown only for an
+           error, under the email line, without moving anything */
+        .waitlist-form {
+            position: relative;
+        }
+
+        .status {
+            position: absolute;
+            top: calc(100% + 0.5rem);
+            left: 0;
+            width: 100%;
+            font-size: 0.8rem;
+            text-align: left;
+            color: var(--chalk-beige);
+        }
+
+        .status:not(.error) {
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        .signoff {
+            margin-top: 3rem;
+            color: rgba(243, 239, 234, 0.6);
+            font-size: 0.95rem;
+        }
+
+        footer {
+            position: relative;
+            z-index: 1;
+            background: var(--ink);
+            text-align: center;
+            padding: 2rem 1.5rem 3rem;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+            color: rgba(243, 239, 234, 0.6);
+        }
+
+        footer a {
+            display: inline-block;
+            padding: 6px 2px;   /* a tap area of about 27px without moving the text */
+            margin: -6px -2px;
+            color: inherit;
+            text-underline-offset: 3px;
+        }
+
+        footer p + p {
+            margin-top: 0.75rem;
+        }
+
+        footer p {
+            font-size: inherit;
+            font-weight: 400;
+            color: inherit;
+            margin: 0;
+        }
+
+        @media (max-width: 768px) {
+            nav {
+                padding: 2.5rem 2.75rem 0;
+            }
+
+            section {
+                padding-top: 4.5rem;
+            }
+
+            .timeline li {
+                grid-template-columns: 1fr;
+                gap: 0.25rem;
+            }
+        }
+
+        /* Password gate */
+        .gate .kicker {
+            margin-bottom: 0.5rem;
+        }
+
+        .gate .waitlist-form {
+            margin: 0 auto;
+            width: min(380px, 100%);
+        }
+
+        .gate-error {
+            margin-top: 1rem;
+            color: var(--chalk-beige);
+            font-size: 0.9rem;
+        }
+
+        .gate-or {
+            margin: 3.5rem 0 0.5rem;
+        }
+
+        .opening.gate {
+            padding-bottom: 3.5rem;
+        }
+
+        .gate > .kicker:first-child {
+            margin-top: auto;   /* with the footer's auto margin, keeps the forms centred */
+        }
+
+        .gate-foot {
+            position: static;
+            background: none;
+            margin-top: auto;
+            width: 100%;
+            padding: 3rem 2.5rem 0;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+            color: var(--chalk-beige);
+            opacity: 0.75;
+        }
+
+        .gate-foot p {
+            font-size: inherit;
+            font-weight: 400;
+            color: inherit;
+            margin: 0;
+        }
+
+        .gate-foot p + p {
+            margin-top: 0.75rem;
+        }
+
+        .gate-foot a {
+            display: inline-block;
+            padding: 6px 2px;   /* a tap area of about 27px without moving the text */
+            margin: -6px -2px;
+            color: inherit;
+            text-underline-offset: 3px;
+        }
+
+        @media (max-width: 768px) {
+            .opening.gate {
+                padding-bottom: 2.25rem;
+            }
+
+            .gate-foot {
+                padding: 3rem 0.75rem 0;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .wool-bg {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas class="wool-bg" aria-hidden="true"></canvas>
+
+    <div class="frame" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
+
+    <nav>
+        <a class="logo" href="./">hanns</a>
+    </nav>
+
+    <div id="sealed-root">
+        <header class="opening gate">
+            <p class="kicker">Private for now</p>
+            <form class="waitlist-form" id="gate-form" autocomplete="off">
+                <input type="password" class="email-input" id="gate-password" placeholder="password" aria-label="Password" required>
+                <button type="submit" class="submit-btn">Open <span aria-hidden="true">&rarr;</span></button>
+            </form>
+            <p class="gate-error" id="gate-error" role="alert" hidden>That's not it.</p>
+
+            <p class="kicker gate-or">No password?</p>
+            <form class="waitlist-form" data-source="hanns-gate" onsubmit="handleSubmit(event)">
+                <input type="email" class="email-input" placeholder="your email" aria-label="Email" required>
+                <button type="submit" class="submit-btn">Hear first <span aria-hidden="true">&rarr;</span></button>
+                <div class="status" role="status"></div>
+            </form>
+
+            <footer class="gate-foot">
+                <p>Brands, mills, engineers and roboticists: <a href="mailto:hello@hanns.ai">hello@hanns.ai</a></p>
+                <p>Hanns Technologies Ltd · London · <a href="privacy.html">Privacy</a></p>
+            </footer>
+        </header>
+    </div>
+
+    <!-- The manifesto, encrypted (AES-GCM, key from the password by PBKDF2). Written by tools/seal-manifesto.mjs -->
+    <script id="sealed" type="application/json">{"iter":600000,"salt":"4IwAKMSbB6u5RCDXj1/QUw==","iv":"vzmpMxrNHAQ33X0q","data":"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"}</script>
+
+    <script>
+        // Open the sealed manifesto with the password, in the browser; nothing is sent anywhere
+        (function () {
+            const root = document.getElementById('sealed-root');
+            const form = document.getElementById('gate-form');
+            const field = document.getElementById('gate-password');
+            const error = document.getElementById('gate-error');
+            const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+            async function open(password) {
+                const s = JSON.parse(document.getElementById('sealed').textContent);
+                const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+                const key = await crypto.subtle.deriveKey(
+                    { name: 'PBKDF2', salt: bytes(s.salt), iterations: s.iter, hash: 'SHA-256' },
+                    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+                const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(s.iv) }, key, bytes(s.data));
+                root.innerHTML = new TextDecoder().decode(plain);
+                sessionStorage.setItem('hanns-manifesto', password);
+            }
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                error.hidden = true;
+                try { await open(field.value); }
+                catch (err) { error.hidden = false; field.select(); }
+            });
+            const remembered = sessionStorage.getItem('hanns-manifesto');
+            if (remembered) open(remembered).catch(() => sessionStorage.removeItem('hanns-manifesto'));
+        })();
+    </script>
+    <script>
+        // Same endpoint and payload as the front page
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxTBOqH4RorO5FuSe4WwT5x2WTW1lYHHomn4xj-z-xNlJXbVFM4Fx621kJrD7DXc-Ce9A/exec';
+
+        async function handleSubmit(event) {
+            event.preventDefault();
+            const input = event.target.querySelector('.email-input');
+            const status = event.target.querySelector('.status');
+            const button = event.target.querySelector('.submit-btn');
+            const label = button.innerHTML;
+            button.textContent = 'Sending';
+            button.disabled = true;
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: input.value,
+                        timestamp: new Date().toISOString(),
+                        source: event.target.dataset.source || 'hanns-landing',
+                        userAgent: navigator.userAgent
+                    })
+                });
+                // the button is the confirmation; the status line is read aloud, not shown
+                status.classList.remove('error');
+                status.textContent = "Thank you. We'll be in touch.";
+                button.textContent = 'Thank you';
+                input.value = '';
+                setTimeout(() => { button.innerHTML = label; button.disabled = false; status.textContent = ''; }, 5000);
+            } catch (error) {
+                status.classList.add('error');
+                status.textContent = 'Something went wrong. Please try again.';
+                button.innerHTML = label;
+                button.disabled = false;
+                setTimeout(() => { status.classList.remove('error'); status.textContent = ''; }, 4000);
+            }
+        }
+    </script>
+    <script src="wool-background.js" defer></script>
+</body>
+</html>

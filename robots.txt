@@ -1,0 +1,5 @@
+# hanns.ai: everything public may be indexed. The manifesto page carries its own noindex.
+User-agent: *
+Allow: /
+
+Sitemap: https://hanns.ai/sitemap.xml
