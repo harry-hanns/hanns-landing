@@ -56,6 +56,16 @@
             --lichen-green: #7d8b6f;
             --russet-plum: #8b5147;
             --overcast-blue: #a9b6c3;
+            --fg: var(--chalk-beige);   /* the type and its lines: chalk over the dark wools */
+        }
+
+        /* over the chalk wool everything turns round: peat-black type and lines on the pale cloth */
+        html.wool-light.wool-on {   /* only once the cloth is drawn, never over the page's own dark ground */
+            --fg: var(--peat-black);
+        }
+
+        html.wool-light.wool-on .cloth-readout {
+            color: color-mix(in srgb, var(--bracken-brown) 55%, var(--peat-black));   /* the full stop's brown, deepened to read on the pale cloth */
         }
 
         /* one screen, held still: no rubber-band stretch when dragged on a phone */
@@ -66,7 +76,7 @@
         body {
             font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: var(--peat-black);
-            color: var(--chalk-beige);
+            color: var(--fg);
             overflow-x: hidden;
             position: relative;
             min-height: 100vh;
@@ -89,7 +99,7 @@
         }
 
         .nav-link {
-            color: var(--chalk-beige);
+            color: var(--fg);
             font-size: 0.8rem;
             letter-spacing: 0.14em;
             text-transform: uppercase;
@@ -176,7 +186,7 @@
 
         .wool-picker button:focus-visible {
             opacity: 1;
-            outline-color: var(--chalk-beige);
+            outline-color: var(--fg);
         }
 
         /* the pointer's position on the cloth, set like a machine's position readout: signed, fixed width,
@@ -206,7 +216,7 @@
         }
 
         .nav-link:focus-visible {
-            outline: 1px solid var(--chalk-beige);
+            outline: 1px solid var(--fg);
             outline-offset: -6px;
         }
 
@@ -215,13 +225,13 @@
             font-size: var(--logo-size);
             font-weight: 600;
             letter-spacing: -0.02em;
-            color: var(--chalk-beige);
+            color: var(--fg);
             text-decoration: none;
             pointer-events: auto;
         }
 
         .logo:focus-visible {
-            outline: 1px solid var(--chalk-beige);
+            outline: 1px solid var(--fg);
             outline-offset: 6px;
         }
 
@@ -270,12 +280,12 @@
             gap: 1.25rem;
             width: 100%;   /* the headline's width (see .hero) */
             margin: 0 auto;
-            border-bottom: 1px solid rgba(243, 239, 234, 0.35);
+            border-bottom: 1px solid color-mix(in srgb, var(--fg) 35%, transparent);
             transition: border-color 0.3s ease;
         }
 
         .waitlist-form:focus-within {
-            border-color: var(--chalk-beige);
+            border-color: var(--fg);
         }
 
         .email-input {
@@ -286,14 +296,14 @@
             padding: 0.6rem 0;
             border: none;
             background: none;
-            color: var(--chalk-beige);
+            color: var(--fg);
             font: inherit;
             font-size: 1rem;   /* 16px: any smaller and iPhones zoom the page when the field is tapped */
             border-radius: 0;
         }
 
         .email-input::placeholder {
-            color: rgba(243, 239, 234, 0.75);
+            color: color-mix(in srgb, var(--fg) 75%, transparent);
         }
 
         /* Browser autofill paints the field pale blue with dark text. Keep the field clear over the cloth,
@@ -302,8 +312,8 @@
         .email-input:-webkit-autofill,
         .email-input:-webkit-autofill:hover,
         .email-input:-webkit-autofill:focus {
-            -webkit-text-fill-color: var(--chalk-beige);
-            caret-color: var(--chalk-beige);
+            -webkit-text-fill-color: var(--fg);
+            caret-color: var(--fg);
             font: inherit;
             font-size: 1rem;
             transition: background-color 600000s 0s, color 600000s 0s;
@@ -311,8 +321,8 @@
 
         /* the standard name, kept in its own rule: a browser that doesn't know one selector drops the whole rule */
         .email-input:autofill {
-            -webkit-text-fill-color: var(--chalk-beige);
-            caret-color: var(--chalk-beige);
+            -webkit-text-fill-color: var(--fg);
+            caret-color: var(--fg);
             filter: none;   /* Firefox tints autofilled fields with a filter */
             transition: background-color 600000s 0s, color 600000s 0s;
         }
@@ -327,7 +337,7 @@
             padding: 0.6rem 0;
             background: none;
             border: none;
-            color: var(--chalk-beige);
+            color: var(--fg);
             font: inherit;
             font-size: 0.8rem;
             letter-spacing: 0.14em;
@@ -347,7 +357,7 @@
         }
 
         .submit-btn:focus-visible {
-            outline: 1px solid var(--chalk-beige);
+            outline: 1px solid var(--fg);
             outline-offset: 4px;
         }
 
@@ -369,7 +379,7 @@
             width: 100%;
             font-size: 0.8rem;
             text-align: left;
-            color: var(--chalk-beige);
+            color: var(--fg);
         }
 
         .status:not(.error) {
@@ -395,7 +405,7 @@
             letter-spacing: -0.005em;
             text-wrap: balance;   /* if it must break on the narrowest phones, two even lines, not one word alone */
             margin: 0 auto 0.75em;   /* in em, so the gap grows with the headline; the field's padding adds about 14px */
-            color: var(--chalk-beige);
+            color: var(--fg);
             opacity: 0;
             animation: fadeIn 1.6s ease-out 0.3s forwards;
         }
@@ -420,7 +430,7 @@
             font-size: 0.625rem;
             letter-spacing: 0.22em;
             text-transform: uppercase;
-            color: var(--chalk-beige);
+            color: var(--fg);
             opacity: 0.75;   /* fades in with the form */
         }
 
@@ -458,7 +468,7 @@
             z-index: 10;
             font-size: 0.8rem;
             letter-spacing: 0.05em;
-            color: var(--chalk-beige);
+            color: var(--fg);
             opacity: 0.75;
         }
 
@@ -476,7 +486,7 @@
 
         .company a:hover,
         .company a:focus-visible {
-            color: var(--chalk-beige);
+            color: var(--fg);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -513,7 +523,7 @@
             position: absolute;
             width: 32px;
             height: 32px;
-            border: 1px solid rgba(243, 239, 234, 0.35);
+            border: 1px solid color-mix(in srgb, var(--fg) 35%, transparent);
         }
 
         .corner-mark.tl {
@@ -650,6 +660,7 @@
             <button type="button" data-wool="lichen" aria-label="Lichen" aria-pressed="false"></button>
             <button type="button" data-wool="overcast" aria-label="Overcast" aria-pressed="false"></button>
             <button type="button" data-wool="russet" aria-label="Russet" aria-pressed="false"></button>
+            <button type="button" data-wool="chalk" aria-label="Chalk" aria-pressed="false"></button>
         </div>
     </div>
 

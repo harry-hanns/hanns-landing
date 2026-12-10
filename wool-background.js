@@ -18,7 +18,7 @@
     const n = parseInt(rs.getPropertyValue(name).trim().slice(1), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   };
-  const P = { peat: rgb('--peat-black'), flint: rgb('--flint-grey'), plum: rgb('--russet-plum') };
+  const P = { peat: rgb('--peat-black'), flint: rgb('--flint-grey'), plum: rgb('--russet-plum'), chalk: rgb('--chalk-beige') };
   const mix = (a, b, t) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t));
 
   // ---------- viewport and pointer ----------
@@ -78,6 +78,8 @@
     lichen: dyed(mix(P.peat, rgb('--lichen-green'), 0.3), rgb('--lichen-green')),    // moorland green
     overcast: dyed(mix([20, 26, 40], rgb('--overcast-blue'), 0.15), mix([38, 52, 78], rgb('--overcast-blue'), 0.35)), // suiting navy
     russet: dyed(P.peat, P.plum),                                                    // oxblood
+    // chalk: undyed white wool, the palette's off-white. The one pale cloth: the page turns round over it
+    chalk: () => ({ warp: toned(P.chalk, 130), weft: toned(P.chalk, 235), avgLift: 1.05, grey: true, light: true }),
   };
   // the page's picker asks for another colourway with a 'wool' event on the canvas; ?wool= opens on one
   let WOOL = ((k) => (k in COLOURWAYS ? k : 'graphite'))(new URLSearchParams(location.search).get('wool'));
@@ -89,10 +91,12 @@
       warp: cw.warp, weft: cw.weft, avgLift: cw.avgLift,
       fleck: cw.grey ? [0.62, 0.62, 0.63] : P.plum.map((v) => v / 255),
       key: cw.grey ? [1.0, 0.99, 0.98] : [1.0, 0.93, 0.84], fill: cw.grey ? [0.68, 0.69, 0.71] : [0.62, 0.68, 0.78],
-      bg: cw.grey ? [lumP, lumP, lumP] : P.peat.map((v) => v / 255),
+      bg: cw.light ? P.chalk.map((v) => v / 255) : cw.grey ? [lumP, lumP, lumP] : P.peat.map((v) => v / 255),
+      light: cw.light ? 1 : 0,
     };
   };
   const look = lookOf(WOOL);
+  document.documentElement.classList.toggle('wool-light', !!look.light);
   // every load draws a fresh lay of the cloth; ?lay= fixes the type and ?seed= reproduces one exactly
   const LAYS = ['drape', 'gathered', 'relaxed', 'spiral', 'roll', 'classic-drape', 'classic-gathered', 'classic-relaxed', 'classic-spiral'];
   const layQ = new URLSearchParams(location.search).get('lay'), seedQ = parseInt(new URLSearchParams(location.search).get('seed'), 10);
@@ -313,8 +317,10 @@
   const F_POST = `#version 300 es
   precision highp float;
   uniform sampler2D uScene; uniform vec2 uRes; uniform float uMaxR; uniform vec3 uBg; uniform float uSeed;
-  uniform vec4 uQuiet; uniform float uQuietK;
+  uniform vec4 uQuiet; uniform float uQuietK; uniform float uLight;
   out vec4 o;
+  // a quiet patch: darker under chalk type, paler under peat-black type (uLight 1, the chalk wool)
+  vec3 quietly(vec3 c, float k) { return mix(c * (1.0 - k), mix(c, vec3(0.92, 0.9, 0.87), k * 0.7), uLight); }
   float h(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
   void main() {
     vec2 uv = gl_FragCoord.xy / uRes;
@@ -335,9 +341,9 @@
     }
     vec3 c = acc / ws;
     vec2 q = uv - 0.5;
-    c *= 1.0 - 0.42 * smoothstep(0.55, 0.0, length(q * vec2(1.0, 1.7)));   // quiet behind the headline
-    c *= 1.0 - uQuietK * smoothstep(1.0, 0.0, length((uv - uQuiet.xy) / uQuiet.zw));  // and behind the material readout
-    c *= 1.0 - 0.55 * smoothstep(0.35, 0.85, length(q * vec2(1.1, 1.0)));  // lens vignette
+    c = quietly(c, 0.42 * smoothstep(0.55, 0.0, length(q * vec2(1.0, 1.7))));   // quiet behind the headline
+    c = quietly(c, uQuietK * smoothstep(1.0, 0.0, length((uv - uQuiet.xy) / uQuiet.zw)));  // and behind the material readout
+    c *= 1.0 - mix(0.55, 0.1, uLight) * smoothstep(0.35, 0.85, length(q * vec2(1.1, 1.0)));  // lens vignette
     c = mix(c, uBg, smoothstep(0.62, 0.95, length(q * vec2(0.95, 1.1))));  // edges into the page
     c += (h(gl_FragCoord.xy + uSeed) - 0.5) * 0.028;                        // film grain
     o = vec4(c, 1.0);
@@ -364,7 +370,7 @@
     return {
       cloth: prog(T_VS, F_FS, shared.concat(['uNH', 'uHair', 'uFleck', 'uFib'])),
       fuzz: prog(T_VS, F_FUZZ, shared.concat(['uFib', 'uLayerT', 'uBend'])),
-      post: prog(F_POST_VS, F_POST, ['uScene', 'uRes', 'uMaxR', 'uBg', 'uSeed', 'uQuiet', 'uQuietK']),
+      post: prog(F_POST_VS, F_POST, ['uScene', 'uRes', 'uMaxR', 'uBg', 'uSeed', 'uQuiet', 'uQuietK', 'uLight']),
       tex, texMs: Math.round(performance.now() - t0), bufs: [], vao: null, fbo: null, fboTex: null, fboDepth: null, emptyVao: gl.createVertexArray(),
     };
   }
@@ -808,7 +814,7 @@
       gl.uniform2f(Q.u.uRes, CW, CH); gl.uniform1f(Q.u.uMaxR, (small ? 7 : 11) * dpr);
       gl.uniform3fv(Q.u.uBg, look.bg);
       gl.uniform1f(Q.u.uSeed, (frameNo * 7.13) % 100);
-      gl.uniform4f(Q.u.uQuiet, quiet.x, quiet.y, quiet.rx, quiet.ry); gl.uniform1f(Q.u.uQuietK, quiet.k);
+      gl.uniform4f(Q.u.uQuiet, quiet.x, quiet.y, quiet.rx, quiet.ry); gl.uniform1f(Q.u.uQuietK, quiet.k); gl.uniform1f(Q.u.uLight, look.light);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
     }
@@ -843,6 +849,7 @@
     if (!fade || !FGL) return false;
     const k = reduceMotion ? 1 : Math.min(1, (performance.now() - fade.t0) / 650), e = k * k * (3 - 2 * k);
     lerpLook(fade.from, fade.to, e);
+    if (k >= 0.5) document.documentElement.classList.toggle('wool-light', !!fade.to.light);
     FGL.tex.redye(look.warp, look.weft);
     if (k >= 1) { fade = null; setTimeout(tintBars, 50); }
     return true;
