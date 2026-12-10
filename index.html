@@ -94,12 +94,10 @@
             padding: 14px 0;   /* a 44px tap area without moving the text */
             margin: -14px 0;
             transition: opacity 0.3s ease;
-            /* Optical alignment with the logo. Sharing a baseline leaves "Manifesto" looking low, because its
-               underline hangs below it. So centre the whole mark, capitals to underline (9px above the
-               baseline to 6px below, centre 1.5px up), on the logo's letters, whose tallest (the h) reach
-               0.7 of the logo size, centre 0.35 of it up. Follows the logo as it scales. */
+            /* The underline stands on the same line as the foot of "hanns": the two share a baseline, and the
+               underline hangs 5px below it plus its 1px thickness, so lift the link by those 6px */
             position: relative;
-            top: calc(1.5px - 0.35 * var(--logo-size));
+            top: -6px;
         }
 
         /* What the cloth is, read off the live render, under the Manifesto link */
