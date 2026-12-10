@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hanns</title>
+    <title>hanns</title>
     <meta name="description" content="A new era of textile manufacturing. Building robots that handle fabric, in London.">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://hanns.ai/">
-    <meta property="og:title" content="Hanns">
+    <meta property="og:title" content="hanns">
     <meta property="og:description" content="A new era of textile manufacturing. Building robots that handle fabric, in London.">
     <meta property="og:image" content="https://hanns.ai/og.jpg">
     <meta property="og:image:width" content="1200">
@@ -42,6 +42,8 @@
             overflow-x: hidden;
             position: relative;
             min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
         /* Navigation */
@@ -96,11 +98,11 @@
         .container {
             position: relative;
             z-index: 2;
-            min-height: 100vh;
+            flex: 1 0 auto;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 2rem;
+            padding: 6rem 2rem 2rem;
         }
 
         /* Hero section */
@@ -223,24 +225,24 @@
         }
 
         .company {
-            position: fixed;
-            bottom: 3.5rem;
-            left: 0;
-            width: 100%;
+            position: relative;
             text-align: center;
-            padding: 0 4.5rem;
+            padding: 0 4.5rem 3.5rem;
             z-index: 10;
-            font-size: 0.75rem;
+            font-size: 0.8rem;
             letter-spacing: 0.05em;
             color: var(--bone-white);
             opacity: 0.75;
         }
 
         .company p + p {
-            margin-top: 0.4rem;
+            margin-top: 0.75rem;
         }
 
         .company a {
+            display: inline-block;
+            padding: 6px 2px;   /* a tap area of about 27px without moving the text */
+            margin: -6px -2px;
             color: inherit;
             text-underline-offset: 3px;
         }
@@ -266,8 +268,7 @@
             }
 
             .company {
-                bottom: 2.25rem;
-                padding: 0 2.75rem;
+                padding: 0 2.75rem 2.25rem;
             }
         }
 
@@ -397,7 +398,7 @@
     </div>
 
     <footer class="company">
-        <p>Brands, mills and engineers: <a href="mailto:hello@hanns.ai">hello@hanns.ai</a></p>
+        <p>Brands, mills, makers and engineers: <a href="mailto:hello@hanns.ai">hello@hanns.ai</a></p>
         <p>Hanns Technologies Ltd · London · <a href="privacy.html">Privacy</a></p>
     </footer>
 
