@@ -511,9 +511,11 @@
            wool is ready, and for good if the browser has no WebGL2. */
         .wool-bg {
             position: fixed;
-            inset: 0;
+            top: 0;
+            left: 0;
             width: 100%;
-            height: 100%;
+            height: 100vh;
+            height: 100lvh;   /* the screen with the browser bars hidden: the cloth runs on behind Safari's toolbar */
             z-index: 1;
             pointer-events: none;
             opacity: 0;
