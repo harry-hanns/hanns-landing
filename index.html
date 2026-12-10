@@ -5,13 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hanns</title>
     <meta name="description" content="A new era of textile manufacturing.">
-    <script>
-        // PROTOTYPE: pick the opening with ?hero=cities|everywhere|shift
-        (function () {
-            var h = new URLSearchParams(location.search).get('hero');
-            document.documentElement.dataset.hero = ['cities', 'everywhere', 'shift'].indexOf(h) >= 0 ? h : 'cities';
-        })();
-    </script>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * {
@@ -131,15 +124,6 @@
         .logo::after {
             content: '.';
             color: var(--bracken-brown);
-        }
-
-        .visually-hidden {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip: rect(0 0 0 0);
-            white-space: nowrap;
         }
 
         /* Main container */
@@ -297,96 +281,22 @@
             to { opacity: 1; }
         }
 
-        /* The shifts: each stage of making that machines took over, and the one still open */
-        .shifts {
-            list-style: none;
-            display: inline-grid;
-            grid-template-columns: auto auto;
-            column-gap: 2.5rem;
-            row-gap: 0.35rem;
-            text-align: left;
-            font-size: clamp(1.6rem, 4vw, 3rem);
-            font-weight: 300;
-            line-height: 1.15;
-            letter-spacing: -0.02em;
-            margin-bottom: 2.5rem;
-        }
-
-        .shifts li {
-            display: contents;
-        }
-
-        .shifts .year {
-            font-variant-numeric: tabular-nums;
-            color: var(--bone-white);
-            opacity: 0.55;
-        }
-
-        .shifts .stage {
-            color: var(--chalk-beige);
-        }
-
-        .shifts .year,
-        .shifts .stage {
-            opacity: 0;
-            animation: shiftIn 0.9s ease-out forwards;
-        }
-
-        .shifts li:nth-child(1) span { animation-delay: 0.3s; }
-        .shifts li:nth-child(2) span { animation-delay: 0.9s; }
-        .shifts li:nth-child(3) span { animation-delay: 1.5s; }
-        .shifts li:nth-child(4) span { animation-delay: 2.1s; }
-        .shifts li:nth-child(5) span { animation-delay: 3.0s; }
-
-        .shifts .year { --to: 0.55; }
-        .shifts .stage { --to: 1; }
-
-        @keyframes shiftIn {
-            to { opacity: var(--to); }
-        }
-
-        /* PROTOTYPE: show one opening at a time */
-        .hero-v { display: none; }
-        html[data-hero="cities"] .hero-v[data-v="cities"],
-        html[data-hero="everywhere"] .hero-v[data-v="everywhere"] { display: inline-grid; }
-        html[data-hero="shift"] .hero-v[data-v="shift"] { display: block; }
-
-        .shift-line {
-            font-size: clamp(2.5rem, 7vw, 5.5rem);
+        /* Headline: one line over the wool */
+        .headline {
+            font-size: clamp(2.2rem, 5.5vw, 4.5rem);
             font-weight: 400;
-            letter-spacing: -0.035em;
-            line-height: 1;
-            margin-bottom: 2rem;
+            line-height: 1.08;
+            letter-spacing: -0.03em;
+            max-width: 14em;
+            margin: 0 auto 2.75rem;
+            color: var(--chalk-beige);
             opacity: 0;
-            animation: fadeIn 1.6s ease-out 0.4s forwards;
+            animation: fadeIn 1.6s ease-out 0.3s forwards;
         }
 
-        /* the open one: no year yet, just the space for it */
-        .shifts .open .year::before {
-            content: '';
-            display: inline-block;
-            width: 2.6em;
-            border-bottom: 1px solid currentColor;
-            vertical-align: 0.15em;
-        }
-
-        .shifts .open .stage {
-            font-weight: 500;
-        }
-
-        .lede {
-            font-size: 1.1rem;
-            color: var(--bone-white);
-            margin-bottom: 2.5rem;
-            font-weight: 300;
-            letter-spacing: 0.01em;
+        .after-headline {
             opacity: 0;
-            animation: fadeIn 1s ease-out 3.6s forwards;
-        }
-
-        .after-shifts {
-            opacity: 0;
-            animation: fadeIn 1s ease-out 3.9s forwards;
+            animation: fadeIn 1s ease-out 1.4s forwards;
         }
 
         .manifesto-link {
@@ -422,13 +332,11 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .shifts .year,
-            .shifts .stage,
-            .shift-line,
-            .lede,
-            .after-shifts {
+            .headline,
+            .after-headline,
+            .hero {
                 animation: none;
-                opacity: var(--to, 1);
+                opacity: 1;
             }
         }
 
@@ -583,27 +491,9 @@
     <!-- Main content -->
     <div class="container">
         <div class="hero">
-            <h1 class="visually-hidden">Hanns: a new era of textile manufacturing</h1>
-            <!-- PROTOTYPE: openings to compare with ?hero=cities|everywhere|shift; the PR keeps one -->
-            <ol class="shifts hero-v" data-v="cities" aria-label="Where the world's clothes have been made, and where next">
-                <li><span class="year">1830</span><span class="stage">Manchester</span></li>
-                <li><span class="year">1910</span><span class="stage">New York</span></li>
-                <li><span class="year">1975</span><span class="stage">Hong Kong</span></li>
-                <li><span class="year">2020</span><span class="stage">Guangzhou</span></li>
-                <li class="open"><span class="year" aria-label="next"></span><span class="stage"></span></li>
-            </ol>
-            <ol class="shifts hero-v" data-v="everywhere" aria-label="Where the world's clothes have been made, and where next">
-                <li><span class="year">1830</span><span class="stage">Manchester</span></li>
-                <li><span class="year">1910</span><span class="stage">New York</span></li>
-                <li><span class="year">1975</span><span class="stage">Hong Kong</span></li>
-                <li><span class="year">2020</span><span class="stage">Guangzhou</span></li>
-                <li class="open"><span class="year" aria-label="next"></span><span class="stage">Everywhere</span></li>
-            </ol>
-            <p class="shift-line hero-v" data-v="shift">The twelfth shift.</p>
+            <h1 class="headline">A new era of textile manufacturing.</h1>
 
-            <p class="lede">A new era of textile manufacturing.</p>
-
-            <div class="after-shifts">
+            <div class="after-headline">
 
             <form class="waitlist-form" onsubmit="handleSubmit(event)">
                 <input 
