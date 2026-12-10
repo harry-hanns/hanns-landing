@@ -1,6 +1,6 @@
 /* Wool background for hanns.ai.
    A close, photograph-like swatch of graphite herringbone wool, rendered live in WebGL2 with no libraries:
-   fine 2/2 herringbone with felting, stray fibres and depth of field, lying in soft folds that are drawn
+   fine 2/2 herringbone with felting, a few surface fibres and depth of field, lying in soft folds that are drawn
    fresh on each visit. It is almost still: a slow light drift. Hovering rests a fingertip on the cloth and it
    eases back; pressing and dragging flattens folds, rucks the cloth ahead of the hand, and most of that stays.
    Without WebGL2 nothing happens and the page keeps its own background. With reduced motion it draws one
@@ -207,9 +207,10 @@
       const ix = ((Math.round(x) % HS) + HS) % HS, iy = ((Math.round(y) % HS) + HS) % HS, o = (iy * HS + ix) * 4;
       if (ch === 0) { if (v > hair[o]) { hair[o] = v; } } else hair[o + ch] = Math.max(hair[o + ch], v);
     };
-    for (let f = 0; f < 620; f++) { // crimped wool fibres: a fine wave along a gently bending line, never a loop
+    // a well-finished cloth: a few short fibres lying on the surface, not loose threads
+    for (let f = 0; f < 160; f++) { // crimped wool fibres: a fine wave along a gently bending line, never a loop
       let px = rnd() * HS, py = rnd() * HS, dir = rnd() * Math.PI * 2;
-      const len = 14 + rnd() * 70, tone = rnd() < 0.85 ? 150 + rnd() * 105 : 60, cov = 100 + rnd() * 155;
+      const len = 6 + rnd() * 24, tone = rnd() < 0.85 ? 150 + rnd() * 105 : 60, cov = 100 + rnd() * 155;
       const crimpF = 0.35 + rnd() * 0.35, crimpA = 0.35 + rnd() * 0.4, ph = rnd() * 6.28, drift = (rnd() - 0.5) * 0.012;
       for (let st = 0; st < len; st += 0.5) {
         const ix = ((Math.round(px) % HS) + HS) % HS, iy = ((Math.round(py) % HS) + HS) % HS, o = (iy * HS + ix) * 4;
@@ -219,8 +220,8 @@
         px += Math.cos(ang) * 0.5; py += Math.sin(ang) * 0.5; dir += drift;
       }
     }
-    for (let f = 0; f < 60; f++) {
-      const px = rnd() * HS, py = rnd() * HS, r = 0.8 + rnd() * 1.6, warm = rnd() < 0.6;
+    for (let f = 0; f < 18; f++) {   // the odd fleck, not a scatter of lint
+      const px = rnd() * HS, py = rnd() * HS, r = 0.8 + rnd() * 1.2, warm = rnd() < 0.6;
       for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
         const d = Math.hypot(dx, dy); if (d > r) continue;
         if (warm) plot(px + dx, py + dy, 2, 255 * (1 - d / (r + 0.5)));
@@ -309,8 +310,8 @@
     alb *= 0.8 + 0.75 * fibre;
     vec4 h1 = texture(uHair, vUv / 250.0), h2 = texture(uHair, vUv / 343.0 + vec2(0.37, 0.71));
     vec4 hr = h1.r > h2.r ? h1 : h2;
-    alb = mix(alb, avgAlb() * mix(0.5, 4.2, hr.g), hr.r * 0.9);
-    alb = mix(alb, pow(uFleck, vec3(2.2)), max(h1.b, h2.b) * 0.8);
+    alb = mix(alb, avgAlb() * mix(0.75, 1.6, hr.g), hr.r * 0.45);   // surface fibres close to the cloth's own tone
+    alb = mix(alb, pow(uFleck, vec3(2.2)), max(h1.b, h2.b) * 0.3);
     float sh = vSh;
     float key = max(0.0, (dot(n, uL) + 0.45) / 1.45);              // wrapped: light soaks into a felted surface
     float sky = 0.55 + 0.45 * dot(n, vec3(0.0, 1.0, 0.0));
