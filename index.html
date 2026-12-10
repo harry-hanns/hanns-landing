@@ -63,7 +63,7 @@
         .nav-link {
             color: var(--bone-white);
             font-size: 0.8rem;
-            letter-spacing: 0.12em;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
             text-decoration: underline;
             text-decoration-thickness: 1px;
@@ -83,7 +83,7 @@
             text-align: right;
             font-size: 0.5625rem;
             line-height: 1.9;
-            letter-spacing: 0.16em;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
             font-variant-numeric: tabular-nums;
             color: var(--rose-clay);
@@ -173,7 +173,7 @@
             background: none;
             color: var(--chalk-beige);
             font: inherit;
-            font-size: 0.95rem;
+            font-size: 1rem;   /* 16px: any smaller and iPhones zoom the page when the field is tapped */
             border-radius: 0;
         }
 
@@ -194,7 +194,7 @@
             color: var(--chalk-beige);
             font: inherit;
             font-size: 0.8rem;
-            letter-spacing: 0.12em;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
             cursor: pointer;
         }
@@ -221,7 +221,7 @@
         }
 
         .status {
-            font-size: 0.9rem;
+            font-size: 0.8rem;
             color: var(--bone-white);
             margin-top: 1rem;
             opacity: 0;
@@ -257,8 +257,8 @@
             display: flex;
             justify-content: center;
             margin: 2rem auto 0;
-            font-size: 0.6875rem;
-            letter-spacing: 0.18em;
+            font-size: 0.8rem;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
             color: var(--bone-white);
             opacity: 0.75;   /* fades in with the form */
@@ -419,6 +419,14 @@
             }
         }
 
+        /* wide screens: in the bottom-right corner, like the label on a cloth sample, apart from the Manifesto link */
+        @media (min-width: 960px) {
+            .cloth-readout {
+                top: auto;
+                bottom: 3.5rem;
+            }
+        }
+
         /* phones on their side: no room above the line */
         @media (max-height: 520px) {
             .cloth-readout {
@@ -444,11 +452,10 @@
     </nav>
 
     <div class="cloth-readout" aria-hidden="true">
-        <p>Milled worsted</p>
+        <p>Milled worsted &middot; <span data-lay></span></p>
         <p>2/2 herringbone &middot; graphite</p>
-        <p><span data-lay></span> &middot; seed <span data-seed></span></p>
         <p>Flatness <span data-flat></span></p>
-        <p>Cursor <span data-cursor></span></p>
+        <p data-cursor>Press the cloth</p>
     </div>
 
     <!-- Main content -->
@@ -490,16 +497,15 @@
         (() => {
             const box = document.querySelector('.cloth-readout'), cloth = document.querySelector('.wool-bg');
             if (!box || !cloth) return;
-            const lay = box.querySelector('[data-lay]'), seed = box.querySelector('[data-seed]'), flat = box.querySelector('[data-flat]');
+            const lay = box.querySelector('[data-lay]'), flat = box.querySelector('[data-flat]');
             const cursor = box.querySelector('[data-cursor]');
             const num = (v) => (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(1); // a true minus sign
             let latest = null, timer = 0;
             const show = () => {
                 timer = 0;
                 lay.textContent = latest.lay;
-                seed.textContent = latest.seed;
                 flat.textContent = latest.flatness.toFixed(4);
-                cursor.textContent = latest.cursor ? latest.cursor.map(num).join(', ') : 'off the cloth';
+                cursor.textContent = latest.cursor ? 'Cursor ' + latest.cursor.map(num).join(', ') : 'Press the cloth';
                 box.classList.add('on');
             };
             // at most about eight updates a second, always ending on the latest value; the cursor line follows the pointer
