@@ -939,6 +939,9 @@
       if (meta) meta.content = top;
       // one-screen pages only: elsewhere the body is the reading ground
       if (cvGL.hasAttribute('data-tint-page')) document.body.style.backgroundColor = top;
+      // Safari looks at what's under its bars again only when the page scrolls, so give it a 1px nudge now
+      // that the cloth is there (the page settles straight back)
+      if (RUNWAY && scrollY === RUNWAY) { scrollTo(0, RUNWAY - 1); requestAnimationFrame(toRunway); }
     } catch (e) { /* leave the page's own colour */ }
   }
   function start() {

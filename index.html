@@ -691,9 +691,28 @@
             }
         }
     </style>
+    <script>
+        // iPhone and iPad: set the runway up before the first paint (wool-background.js explains it). Safari
+        // picks the look of its status bar early, and looks again only on a scroll; if it looked before the
+        // deferred script had moved the page, it saw the bare page and kept that flat colour.
+        (function () {
+            var ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+            if (ios || /[?&]runway(&|=|$)/.test(location.search)) {
+                document.documentElement.classList.add('runway');
+                document.documentElement.style.setProperty('--rw', '120px');
+            }
+        })();
+    </script>
 </head>
 <body>
     <canvas class="wool-bg" aria-hidden="true" data-tint-page></canvas>
+    <script>
+        // the body is already taller than the screen (html.runway body), so it can be moved into place now
+        if (document.documentElement.classList.contains('runway')) {
+            if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+            scrollTo(0, 120);
+        }
+    </script>
     <!-- Corner marks -->
     <div class="corner-marks">
         <div class="corner-mark tl"></div>
