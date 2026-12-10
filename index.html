@@ -108,9 +108,27 @@
             position: fixed;
             top: 0;
             width: 100%;
-            padding: 2rem 3rem;
+            padding: 3.5rem 4.5rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
             z-index: 100;
             backdrop-filter: blur(10px);
+        }
+
+        .nav-link {
+            color: var(--bone-white);
+            font-size: 0.8rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            text-decoration: none;
+            opacity: 0.75;
+            transition: opacity 0.3s ease;
+        }
+
+        .nav-link:hover,
+        .nav-link:focus-visible {
+            opacity: 1;
         }
 
         .logo {
@@ -190,83 +208,73 @@
             opacity: 0.9;
         }
 
-        /* Waitlist form */
+        /* Waitlist form: one underlined line, the button is just words */
         .waitlist-form {
             display: flex;
-            gap: 1rem;
-            max-width: 450px;
-            margin: 0 auto 2rem;
-            justify-content: center;
+            align-items: baseline;
+            gap: 1.25rem;
+            width: min(380px, 100%);
+            margin: 0 auto;
+            border-bottom: 1px solid rgba(243, 239, 234, 0.35);
+            transition: border-color 0.3s ease;
         }
 
-        @media (max-width: 768px) {
-            .waitlist-form {
-                flex-direction: column;
-                align-items: stretch;
-            }
+        .waitlist-form:focus-within {
+            border-color: var(--chalk-beige);
         }
 
         .email-input {
             flex: 1;
-            min-width: 250px;
-            padding: 1rem 1.5rem;
-            border: 1px solid rgba(243, 239, 234, 0.2);
-            background: rgba(243, 239, 234, 0.05);
+            min-width: 0;
+            padding: 0.6rem 0;
+            border: none;
+            background: none;
             color: var(--chalk-beige);
-            font-size: 1rem;
+            font: inherit;
+            font-size: 0.95rem;
             border-radius: 0;
-            transition: all 0.3s ease;
-            font-family: 'Space Grotesk', sans-serif;
-            backdrop-filter: blur(10px);
         }
 
         .email-input::placeholder {
-            color: rgba(243, 239, 234, 0.5);
+            color: rgba(243, 239, 234, 0.45);
         }
 
         .email-input:focus {
             outline: none;
-            border-color: var(--lichen-green);
-            background: rgba(243, 239, 234, 0.1);
         }
 
         .submit-btn {
-            padding: 1rem 2.5rem;
-            background: var(--chalk-beige);
-            color: var(--peat-black);
+            flex: none;
+            padding: 0.6rem 0;
+            background: none;
             border: none;
-            font-size: 1rem;
+            color: var(--chalk-beige);
+            font: inherit;
+            font-size: 0.8rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
             cursor: pointer;
-            transition: all 0.3s ease;
-            font-weight: 600;
-            letter-spacing: 0.02em;
-            position: relative;
-            overflow: hidden;
-            font-family: 'Space Grotesk', sans-serif;
         }
 
-        .submit-btn:hover {
-            background: var(--bone-white);
-            transform: translateY(-2px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        .submit-btn span {
+            display: inline-block;
+            margin-left: 0.3em;
+            transition: transform 0.3s ease;
         }
 
-        .submit-btn::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 0;
-            height: 0;
-            border-radius: 50%;
-            background: rgba(46, 43, 40, 0.1);
-            transform: translate(-50%, -50%);
-            transition: width 0.6s, height 0.6s;
+        .submit-btn:hover span,
+        .submit-btn:focus-visible span {
+            transform: translateX(3px);
         }
 
-        .submit-btn:active::after {
-            width: 300px;
-            height: 300px;
+        .submit-btn:focus-visible {
+            outline: 1px solid var(--chalk-beige);
+            outline-offset: 4px;
+        }
+
+        .submit-btn:disabled {
+            cursor: default;
+            opacity: 0.7;
         }
 
         .status {
@@ -283,12 +291,11 @@
 
         /* Headline: one line over the wool */
         .headline {
-            font-size: clamp(2.2rem, 5.5vw, 4.5rem);
+            font-size: clamp(1.05rem, 1.5vw, 1.25rem);
             font-weight: 400;
-            line-height: 1.08;
-            letter-spacing: -0.03em;
-            max-width: 14em;
-            margin: 0 auto 2.75rem;
+            line-height: 1.4;
+            letter-spacing: 0.01em;
+            margin: 0 auto 2.5rem;
             color: var(--chalk-beige);
             opacity: 0;
             animation: fadeIn 1.6s ease-out 0.3s forwards;
@@ -299,31 +306,13 @@
             animation: fadeIn 1s ease-out 1.4s forwards;
         }
 
-        .manifesto-link {
-            display: inline-block;
-            color: var(--bone-white);
-            font-size: 0.9rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            text-decoration: none;
-            border-bottom: 1px solid rgba(243, 239, 234, 0.35);
-            padding-bottom: 0.2rem;
-            transition: border-color 0.3s ease;
-        }
-
-        .manifesto-link:hover,
-        .manifesto-link:focus-visible {
-            border-color: var(--chalk-beige);
-            outline: none;
-        }
-
         .company {
             position: fixed;
-            bottom: 2rem;
+            bottom: 3.5rem;
             left: 0;
             width: 100%;
             text-align: center;
-            padding: 0 1.5rem;
+            padding: 0 4.5rem;
             z-index: 10;
             font-size: 0.75rem;
             letter-spacing: 0.05em;
@@ -343,7 +332,12 @@
         /* Responsive */
         @media (max-width: 768px) {
             nav {
-                padding: 1.5rem;
+                padding: 2.5rem 2.75rem 0;
+            }
+
+            .company {
+                bottom: 2.25rem;
+                padding: 0 2.75rem;
             }
 
             .tagline {
@@ -352,15 +346,6 @@
 
             .description {
                 font-size: 1.1rem;
-            }
-
-            .waitlist-form {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .email-input {
-                min-width: 100%;
             }
 
             .floating-card {
@@ -395,37 +380,49 @@
 
         .corner-mark {
             position: absolute;
-            width: 40px;
-            height: 40px;
-            border: 2px solid rgba(243, 239, 234, 0.3);
+            width: 32px;
+            height: 32px;
+            border: 1px solid rgba(243, 239, 234, 0.35);
         }
 
         .corner-mark.tl {
-            top: 40px;
-            left: 40px;
+            top: 24px;
+            left: 24px;
             border-right: none;
             border-bottom: none;
         }
 
         .corner-mark.tr {
-            top: 40px;
-            right: 40px;
+            top: 24px;
+            right: 24px;
             border-left: none;
             border-bottom: none;
         }
 
         .corner-mark.bl {
-            bottom: 40px;
-            left: 40px;
+            bottom: 24px;
+            left: 24px;
             border-right: none;
             border-top: none;
         }
 
         .corner-mark.br {
-            bottom: 40px;
-            right: 40px;
+            bottom: 24px;
+            right: 24px;
             border-left: none;
             border-top: none;
+        }
+
+        @media (max-width: 768px) {
+            .corner-mark {
+                width: 22px;
+                height: 22px;
+            }
+
+            .corner-mark.tl, .corner-mark.tr { top: 14px; }
+            .corner-mark.bl, .corner-mark.br { bottom: 14px; }
+            .corner-mark.tl, .corner-mark.bl { left: 14px; }
+            .corner-mark.tr, .corner-mark.br { right: 14px; }
         }
 
         /* Wool background (wool-background.js). The page keeps its own background until the
@@ -481,7 +478,8 @@
 
     <!-- Navigation -->
     <nav>
-        <div class="logo">Hanns</div>
+        <div class="logo">hanns</div>
+        <a class="nav-link" href="manifesto.html">Manifesto</a>
     </nav>
 
     <!-- Floating cards -->
@@ -499,18 +497,17 @@
                 <input 
                     type="email" 
                     class="email-input" 
-                    placeholder="Email" aria-label="Email" 
+                    placeholder="your email" aria-label="Email" 
                     required
                     pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
                 />
-                <button type="submit" class="submit-btn">HEAR FIRST</button>
+                <button type="submit" class="submit-btn">Hear first <span aria-hidden="true">&rarr;</span></button>
             </form>
 
             <div class="status" id="status" style="display: none;">
                 Thank you. We'll be in touch.
             </div>
 
-            <a class="manifesto-link" href="manifesto.html">Read the manifesto</a>
             </div>
         </div>
     </div>
@@ -543,7 +540,7 @@
             const button = event.target.querySelector('.submit-btn');
             
             // Update UI to show loading
-            button.textContent = 'SENDING...';
+            button.textContent = 'Sending';
             button.disabled = true;
             
             try {
@@ -568,9 +565,7 @@
                 // Show success message
                 status.style.display = 'block';
                 status.textContent = `Thank you. We'll be in touch.`;
-                button.textContent = 'THANK YOU';
-                button.style.background = 'var(--lichen-green)';
-                button.style.color = 'var(--chalk-beige)';
+                button.textContent = 'Thank you';
                 event.target.querySelector('.email-input').value = '';
                 
                 // Optional: Track with Google Analytics if you have it
@@ -583,9 +578,7 @@
                 
                 // Reset after a delay
                 setTimeout(() => {
-                    button.textContent = 'HEAR FIRST';
-                    button.style.background = '';
-                    button.style.color = '';
+                    button.innerHTML = 'Hear first <span aria-hidden="true">&rarr;</span>';
                     button.disabled = false;
                     status.style.display = 'none';
                 }, 5000);
@@ -595,7 +588,7 @@
                 status.style.display = 'block';
                 status.textContent = 'Something went wrong. Please try again.';
                 status.style.color = 'var(--russet-plum)';
-                button.textContent = 'HEAR FIRST';
+                button.innerHTML = 'Hear first <span aria-hidden="true">&rarr;</span>';
                 button.disabled = false;
                 
                 setTimeout(() => {
