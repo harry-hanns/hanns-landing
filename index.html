@@ -58,6 +58,11 @@
             --overcast-blue: #a9b6c3;
         }
 
+        /* one screen, held still: no rubber-band stretch when dragged on a phone */
+        html {
+            overscroll-behavior: none;
+        }
+
         body {
             font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: var(--peat-black);
@@ -65,6 +70,7 @@
             overflow-x: hidden;
             position: relative;
             min-height: 100vh;
+            min-height: 100svh;   /* the screen with the browser bars showing; 100vh on a phone is the height with them hidden, so the page scrolled */
             display: flex;
             flex-direction: column;
         }

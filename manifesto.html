@@ -99,6 +99,7 @@
             left: 0;
             width: 100%;
             height: 100vh;
+            height: 100svh;   /* the screen with the browser bars showing, so the lower marks are never under them */
             z-index: 2;
             pointer-events: none;
         }
@@ -128,6 +129,7 @@
             position: relative;
             z-index: 1;
             min-height: 100vh;
+            min-height: 100svh;
             display: flex;
             flex-direction: column;
             justify-content: center;
