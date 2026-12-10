@@ -78,23 +78,19 @@
             right: 4.5rem;
             z-index: 10;
             text-align: right;
-            font-size: 0.6875rem;
-            line-height: 1.75;
-            letter-spacing: 0.12em;
+            font-size: 0.625rem;
+            line-height: 1.8;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
             font-variant-numeric: tabular-nums;
-            color: var(--bone-white);
+            color: var(--overcast-blue);   /* an instrument's colour, apart from the page's words; 4.6:1 on the lightest cloth */
             opacity: 0;
             transition: opacity 1.4s ease-out 1.2s;
             pointer-events: none;
         }
 
         .cloth-readout.on {
-            opacity: 0.75;
-        }
-
-        .cloth-readout p:first-child {
-            color: var(--chalk-beige);
+            opacity: 1;
         }
 
         .nav-link:hover,
@@ -416,7 +412,6 @@
             .cloth-readout {
                 top: 5rem;
                 right: 2.75rem;
-                font-size: 0.625rem;
             }
         }
 
