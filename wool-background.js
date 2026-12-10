@@ -37,6 +37,17 @@
     document.documentElement.style.setProperty('--rw', RUNWAY + 'px');
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     toRunway(); addEventListener('load', toRunway);
+    // the page is always exactly the screen: whatever moves it (a flick, a pinch, Safari restoring a position)
+    // it settles straight back. Only while the email field is being typed in may Safari move it, to keep the
+    // field above the keyboard; it goes back when the field is left.
+    const typing = () => document.activeElement && document.activeElement.matches('input, textarea, select');
+    let settle = 0;
+    addEventListener('scroll', () => {
+      if (typing() || scrollY === RUNWAY) return;
+      clearTimeout(settle); settle = setTimeout(() => { if (!typing()) toRunway(); }, 60);
+    }, { passive: true });
+    document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) toRunway(); }, 300));
+    addEventListener('orientationchange', () => setTimeout(toRunway, 300));
   }
   const size = () => [cvGL.clientWidth || innerWidth, cvGL.clientHeight || innerHeight];
   let [W, H] = size(), small = W < 768;
