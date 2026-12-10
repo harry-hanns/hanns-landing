@@ -62,14 +62,37 @@
 
 
   let FGL = null;
-  // graphite: the palette's darks with their warmth taken out, a breath cooler
+  // graphite: the palette's darks with their warmth taken out, a breath cooler. The others are dyed from the
+  // palette's colours, each toned to graphite's depth (warp about 26, weft about 66 in luminance) so the page
+  // reads the same over any of them.
+  const L709 = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const toned = (c, t) => c.map((v) => (v * t) / L709(c));
+  const dyed = (warp, weft) => () => ({ warp: toned(warp, 26), weft: toned(weft, 66), avgLift: 1.15, grey: false });
   const COLOURWAYS = {
     graphite: () => {
       const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], g = (v, k) => [v * 0.97, v * 0.99, v * 1.03].map((x) => x * k);
       return { warp: g(lum(P.peat), 0.52), weft: g(lum(mix(P.peat, P.flint, 0.45)), 0.9), avgLift: 1.15, grey: true };
     },
+    peat: dyed(P.peat, mix(P.peat, P.flint, 0.6)),                                   // undyed dark fleece
+    bracken: dyed(P.peat, rgb('--bracken-brown')),                                   // estate tweed brown
+    lichen: dyed(mix(P.peat, rgb('--lichen-green'), 0.3), rgb('--lichen-green')),    // moorland green
+    overcast: dyed(mix([20, 26, 40], rgb('--overcast-blue'), 0.15), mix([38, 52, 78], rgb('--overcast-blue'), 0.35)), // suiting navy
+    russet: dyed(P.peat, P.plum),                                                    // oxblood
   };
-  const WOOL = 'graphite';
+  // the page's picker asks for another colourway with a 'wool' event on the canvas; ?wool= opens on one
+  let WOOL = ((k) => (k in COLOURWAYS ? k : 'graphite'))(new URLSearchParams(location.search).get('wool'));
+  // everything the colourway sets: the yarns, and the light and surround (greyscale colourways get neutral
+  // light, grey flecks and a neutral surround; the others keep their warmth)
+  const lookOf = (name) => {
+    const cw = COLOURWAYS[name](), lumP = (0.3 * P.peat[0] + 0.59 * P.peat[1] + 0.11 * P.peat[2]) / 255;
+    return {
+      warp: cw.warp, weft: cw.weft, avgLift: cw.avgLift,
+      fleck: cw.grey ? [0.62, 0.62, 0.63] : P.plum.map((v) => v / 255),
+      key: cw.grey ? [1.0, 0.99, 0.98] : [1.0, 0.93, 0.84], fill: cw.grey ? [0.68, 0.69, 0.71] : [0.62, 0.68, 0.78],
+      bg: cw.grey ? [lumP, lumP, lumP] : P.peat.map((v) => v / 255),
+    };
+  };
+  const look = lookOf(WOOL);
   // every load draws a fresh lay of the cloth; ?lay= fixes the type and ?seed= reproduces one exactly
   const LAYS = ['drape', 'gathered', 'relaxed', 'spiral', 'roll', 'classic-drape', 'classic-gathered', 'classic-relaxed', 'classic-spiral'];
   const layQ = new URLSearchParams(location.search).get('lay'), seedQ = parseInt(new URLSearchParams(location.search).get('seed'), 10);
@@ -79,7 +102,6 @@
 
   function milledTextures(gl) {
     const T = 16, NT = 32, S = T * NT;
-    const cw = COLOURWAYS[WOOL]();
     const hash = (a, b) => {
       let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0;
       h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -88,7 +110,7 @@
     let seed = 24680;
     const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; };
     const yarnP = (f) => { const d = Math.abs(f - 0.5) / 0.52; return d >= 1 ? 0 : Math.pow(1 - d * d, 0.4); };
-    const hgt = new Float32Array(S * S), alb = new Uint8Array(S * S * 4);
+    const hgt = new Float32Array(S * S), alb = new Uint8Array(S * S * 4), warpAt = new Uint8Array(S * S), shade = new Float32Array(S * S);
     // 2/2 herringbone: the twill turns every 8 ends with a clean break, not a pointed chevron. At each turn
     // the end is the opposite of its neighbour on every pick, which draws the crisp cut line of a real
     // herringbone. warpUp[cj][ci]: end ci is over pick cj.
@@ -116,11 +138,18 @@
       const hw = aw * yarnP(fx), hf = af * yarnP(fy);
       const isWarp = hw >= hf, h = Math.max(hw, hf), o = y * S + x;
       hgt[o] = h;
-      const base = isWarp ? cw.warp : cw.weft;
       const yi = isWarp ? ci : cj, across = isWarp ? fx : fy, along = (isWarp ? y : x) / T;
       const m = (0.88 + 0.24 * hash(yi, isWarp ? 3 : 5)) * (0.86 + 0.28 * hash(yi * 13 + ((across * 4) | 0), Math.floor(along * 5))) * (0.72 + 0.28 * Math.min(1, h * 1.4));
-      alb[o * 4] = Math.min(255, base[0] * m); alb[o * 4 + 1] = Math.min(255, base[1] * m); alb[o * 4 + 2] = Math.min(255, base[2] * m); alb[o * 4 + 3] = 255;
+      warpAt[o] = isWarp ? 1 : 0; shade[o] = m;
     }
+    // each texel keeps its yarn (warp or weft) and its shading, so the cloth can be re-dyed without rebuilding it
+    const dye = (warp, weft) => {
+      for (let o = 0; o < S * S; o++) {
+        const base = warpAt[o] ? warp : weft, m = shade[o];
+        alb[o * 4] = Math.min(255, base[0] * m); alb[o * 4 + 1] = Math.min(255, base[1] * m); alb[o * 4 + 2] = Math.min(255, base[2] * m); alb[o * 4 + 3] = 255;
+      }
+    };
+    dye(look.warp, look.weft);
     const nh = new Uint8Array(S * S * 4), K = 3.2;
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const o = y * S + x;
@@ -181,9 +210,16 @@
       if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
       return t;
     };
+    const albT = tex(alb, S, gl.RGBA8, gl.RGBA);
     return {
-      alb: tex(alb, S, gl.RGBA8, gl.RGBA), nh: tex(nh, S, gl.RGBA8, gl.RGBA),
+      alb: albT, nh: tex(nh, S, gl.RGBA8, gl.RGBA),
       fib: tex(fib, FS_, gl.R8, gl.RED), hair: tex(hair, HS, gl.RGBA8, gl.RGBA),
+      redye(warp, weft) {
+        dye(warp, weft);
+        gl.bindTexture(gl.TEXTURE_2D, albT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, alb);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      },
     };
   }
 
@@ -611,17 +647,11 @@
     function reportCloth() {
       const on = pointerActive() && hit;
       cvGL.dispatchEvent(new CustomEvent('cloth', { detail: {
-        lay: LAY.replace('classic-', ''), seed: SEED, flatness: flatSum / N, cursor: on ? [hit.x, hit.y, hit.z] : null,
+        lay: LAY.replace('classic-', ''), seed: SEED, wool: WOOL, flatness: flatSum / N, cursor: on ? [hit.x, hit.y, hit.z] : null,
       } }));
       report = false; lastReport = performance.now();
     }
     const SHELLS = small ? 5 : 8, FUZZ = 0.22;
-    const cw = COLOURWAYS[WOOL]();
-    // greyscale colourways get neutral light, grey flecks and a neutral surround; the others keep their warmth
-    const lumP = (0.3 * P.peat[0] + 0.59 * P.peat[1] + 0.11 * P.peat[2]) / 255;
-    const fleck = cw.grey ? [0.62, 0.62, 0.63] : P.plum.map((v) => v / 255);
-    const keyCol = cw.grey ? [1.0, 0.99, 0.98] : [1.0, 0.93, 0.84], fillCol = cw.grey ? [0.68, 0.69, 0.71] : [0.62, 0.68, 0.78];
-    const bgCol = cw.grey ? [lumP, lumP, lumP] : P.peat.map((v) => v / 255);
     let t = 0, lb = 0, frameNo = 0, L = [0, 1, 0];
 
     // where the pointer touches the cloth: trace a ray from the eye into the folds
@@ -725,9 +755,9 @@
     function setUniforms(u) {
       gl.uniformMatrix4fv(u.uVP, false, VP);
       gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uL, L);
-      gl.uniform3fv(u.uKeyCol, keyCol); gl.uniform3fv(u.uFill, fillCol);
+      gl.uniform3fv(u.uKeyCol, look.key); gl.uniform3fv(u.uFill, look.fill);
       gl.uniform1f(u.uFocus, focus); gl.uniform1f(u.uFocusRange, 26);
-      gl.uniform1f(u.uAvgLift, cw.avgLift);
+      gl.uniform1f(u.uAvgLift, look.avgLift);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FGL.tex.alb); gl.uniform1i(u.uAlb, 0);
     }
     function draw(force) {
@@ -746,7 +776,7 @@
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, FGL.fbo);
       gl.viewport(0, 0, CW, CH);
-      gl.clearColor(bgCol[0], bgCol[1], bgCol[2], 0);
+      gl.clearColor(look.bg[0], look.bg[1], look.bg[2], 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
       gl.bindVertexArray(vao);
@@ -754,7 +784,7 @@
       gl.uniform1f(C.u.uShell, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, FGL.tex.nh); gl.uniform1i(C.u.uNH, 1);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, FGL.tex.hair); gl.uniform1i(C.u.uHair, 3);
-      gl.uniform3fv(C.u.uFleck, fleck);
+      gl.uniform3fv(C.u.uFleck, look.fleck);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, FGL.tex.fib); gl.uniform1i(C.u.uFib, 2);
       gl.disable(gl.BLEND); gl.depthMask(true);
       gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
@@ -776,7 +806,7 @@
       const Q = FGL.post; gl.useProgram(Q.p);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FGL.fboTex); gl.generateMipmap(gl.TEXTURE_2D); gl.uniform1i(Q.u.uScene, 0);
       gl.uniform2f(Q.u.uRes, CW, CH); gl.uniform1f(Q.u.uMaxR, (small ? 7 : 11) * dpr);
-      gl.uniform3fv(Q.u.uBg, bgCol);
+      gl.uniform3fv(Q.u.uBg, look.bg);
       gl.uniform1f(Q.u.uSeed, (frameNo * 7.13) % 100);
       gl.uniform4f(Q.u.uQuiet, quiet.x, quiet.y, quiet.rx, quiet.ry); gl.uniform1f(Q.u.uQuietK, quiet.k);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -801,6 +831,36 @@
     quiet.rx = (r.width / 2 + 110) / W; quiet.ry = (r.height / 2 + 80) / H;
   }
 
+  // ---------- another colourway ----------
+  // The page's swatches send a 'wool' event; the cloth is re-dyed in place, running from one colour to the
+  // next over about two thirds of a second (at once with reduced motion). The swatches take their colours
+  // from the colourways themselves.
+  let fade = null;
+  const lerpLook = (a, b, e) => {
+    for (const k of Object.keys(look)) look[k] = Array.isArray(a[k]) ? a[k].map((v, i) => v + (b[k][i] - v) * e) : a[k] + (b[k] - a[k]) * e;
+  };
+  function stepFade() {
+    if (!fade || !FGL) return false;
+    const k = reduceMotion ? 1 : Math.min(1, (performance.now() - fade.t0) / 650), e = k * k * (3 - 2 * k);
+    lerpLook(fade.from, fade.to, e);
+    FGL.tex.redye(look.warp, look.weft);
+    if (k >= 1) { fade = null; setTimeout(tintBars, 50); }
+    return true;
+  }
+  cvGL.addEventListener('wool', (ev) => {
+    const name = ev.detail;
+    if (!(name in COLOURWAYS) || name === WOOL) return;
+    WOOL = name;
+    fade = { from: JSON.parse(JSON.stringify(look)), to: lookOf(name), t0: performance.now() };
+    if (reduceMotion && sim) { stepFade(); sim.draw(true); }
+  });
+  for (const b of document.querySelectorAll('[data-wool]')) {
+    if (!(b.dataset.wool in COLOURWAYS)) { b.remove(); continue; }
+    const w = lookOf(b.dataset.wool).weft;
+    b.style.backgroundColor = `rgb(${w.map((v) => Math.round(Math.min(255, v * 1.7))).join(',')})`;
+    b.setAttribute('aria-pressed', String(b.dataset.wool === WOOL));
+  }
+
   // ---------- run ----------
   let sim = null, raf = 0, clock = 0, tick = 0;
   function frame() {
@@ -810,7 +870,7 @@
     quiet.k += (quiet.kT - quiet.k) * 0.04;
     clock += 1 / 60;
     sim.step(1 / 60, clock);
-    sim.draw();
+    sim.draw(stepFade());
   }
   // Safari paints the strip behind the status bar (and any overscroll) in the page's own colour, which was
   // lighter and warmer than the cloth and boxed it in. Give the page the colour of the cloth's top edge, read

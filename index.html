@@ -113,7 +113,7 @@
             position: absolute;
             bottom: calc(var(--foot-h, 6rem) + 1.75rem);
             right: 4.5rem;
-            z-index: 10;
+            z-index: 11;   /* above the full-width footer, so the swatches can be clicked; the rest lets clicks through */
             text-align: right;
             font-size: 0.5625rem;
             line-height: 1.9;
@@ -128,6 +128,55 @@
 
         .cloth-readout.on {
             opacity: 1;
+        }
+
+        /* the wool's colourways: six small squares under the readout, each in its own yarn colour. Hovering
+           one names it in the readout; choosing one re-dyes the cloth. Desktop only, with the readout. */
+        .wool-picker {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 0.9rem;
+            pointer-events: auto;
+        }
+
+        .cloth-readout:not(.on) .wool-picker {
+            visibility: hidden;   /* not reachable before the cloth is drawn, or ever without WebGL */
+        }
+
+        .wool-picker button {
+            position: relative;
+            width: 10px;
+            height: 10px;
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: var(--flint-grey);
+            cursor: pointer;
+            opacity: 0.7;
+            outline: 1px solid transparent;
+            outline-offset: 2px;
+            transition: opacity 0.3s ease, outline-color 0.3s ease;
+        }
+
+        .wool-picker button::after {   /* a larger target than the square itself */
+            content: "";
+            position: absolute;
+            inset: -4px;
+        }
+
+        .wool-picker button:hover,
+        .wool-picker button[aria-pressed="true"] {
+            opacity: 1;
+        }
+
+        .wool-picker button[aria-pressed="true"] {
+            outline-color: var(--bracken-brown);
+        }
+
+        .wool-picker button:focus-visible {
+            opacity: 1;
+            outline-color: var(--chalk-beige);
         }
 
         /* the pointer's position on the cloth, set like a machine's position readout: signed, fixed width,
@@ -587,11 +636,21 @@
         <a class="nav-link" href="manifesto.html">Manifesto</a>
     </nav>
 
-    <div class="cloth-readout" aria-hidden="true" data-cloth-quiet>
-        <p>Milled worsted &middot; <span data-lay></span></p>
-        <p>2/2 herringbone &middot; graphite</p>
-        <p>Flatness <span data-flat></span></p>
-        <p class="coords" data-cursor></p>
+    <div class="cloth-readout" data-cloth-quiet>
+        <div aria-hidden="true">
+            <p>Milled worsted &middot; <span data-lay></span></p>
+            <p>2/2 herringbone &middot; <span data-wool-name>graphite</span></p>
+            <p>Flatness <span data-flat></span></p>
+            <p class="coords" data-cursor></p>
+        </div>
+        <div class="wool-picker" role="group" aria-label="Wool colour">
+            <button type="button" data-wool="graphite" aria-label="Graphite" aria-pressed="true"></button>
+            <button type="button" data-wool="peat" aria-label="Peat" aria-pressed="false"></button>
+            <button type="button" data-wool="bracken" aria-label="Bracken" aria-pressed="false"></button>
+            <button type="button" data-wool="lichen" aria-label="Lichen" aria-pressed="false"></button>
+            <button type="button" data-wool="overcast" aria-label="Overcast" aria-pressed="false"></button>
+            <button type="button" data-wool="russet" aria-label="Russet" aria-pressed="false"></button>
+        </div>
     </div>
 
     <!-- Main content -->
@@ -632,6 +691,21 @@
             const box = document.querySelector('.cloth-readout'), cloth = document.querySelector('.wool-bg');
             if (!box || !cloth) return;
             const lay = box.querySelector('[data-lay]'), flat = box.querySelector('[data-flat]');
+            const woolName = box.querySelector('[data-wool-name]'), swatches = box.querySelectorAll('[data-wool]');
+            let wool = 'graphite';
+            // choosing a colourway re-dyes the cloth; hovering or focusing one names it in the readout
+            const name = (w) => { woolName.textContent = w; };
+            for (const b of swatches) {
+                b.addEventListener('click', () => {
+                    wool = b.dataset.wool; name(wool);
+                    for (const o of swatches) o.setAttribute('aria-pressed', String(o === b));
+                    cloth.dispatchEvent(new CustomEvent('wool', { detail: wool }));
+                });
+                b.addEventListener('pointerenter', () => name(b.dataset.wool));
+                b.addEventListener('focus', () => name(b.dataset.wool));
+                b.addEventListener('pointerleave', () => name(wool));
+                b.addEventListener('blur', () => name(wool));
+            }
             const cursor = box.querySelector('[data-cursor]');
             // with reduced motion the cloth is a still picture and does not answer a touch, so don't invite one
             if (matchMedia('(prefers-reduced-motion: reduce)').matches) cursor.hidden = true;
@@ -657,6 +731,7 @@
             const show = () => {
                 timer = 0;
                 lay.textContent = latest.lay;
+                if (latest.wool && latest.wool !== wool && !box.matches(':hover')) { wool = latest.wool; name(wool); }
                 flat.textContent = latest.flatness.toFixed(4);
                 cursor.classList.toggle('idle', !latest.cursor);
                 if (latest.cursor) {
