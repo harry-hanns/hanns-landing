@@ -78,19 +78,19 @@
             right: 4.5rem;
             z-index: 10;
             text-align: right;
-            font-size: 0.625rem;
-            line-height: 1.8;
-            letter-spacing: 0.14em;
+            font-size: 0.5625rem;
+            line-height: 1.9;
+            letter-spacing: 0.16em;
             text-transform: uppercase;
             font-variant-numeric: tabular-nums;
-            color: var(--overcast-blue);   /* an instrument's colour, apart from the page's words; 4.6:1 on the lightest cloth */
+            color: var(--bone-white);
             opacity: 0;
             transition: opacity 1.4s ease-out 1.2s;
             pointer-events: none;
         }
 
         .cloth-readout.on {
-            opacity: 1;
+            opacity: 0.7;   /* 4.6:1 on the lightest cloth */
         }
 
         .nav-link:hover,
@@ -235,7 +235,7 @@
             font-weight: 400;
             line-height: 1.4;
             letter-spacing: 0.01em;
-            margin: 0 auto 0.9rem;
+            margin: 0 auto 2.5rem;
             color: var(--chalk-beige);
             opacity: 0;
             animation: fadeIn 1.6s ease-out 0.3s forwards;
@@ -246,14 +246,12 @@
             list-style: none;
             display: flex;
             justify-content: center;
-            margin: 0 auto 2.5rem;
-            font-size: 0.75rem;
+            margin: 2rem auto 0;
+            font-size: 0.6875rem;
             letter-spacing: 0.18em;
             text-transform: uppercase;
             color: var(--bone-white);
-            opacity: 0;
-            --to: 0.75;
-            animation: fadeIn 1.4s ease-out 0.8s forwards;
+            opacity: 0.75;   /* fades in with the form */
         }
 
         .label li + li::before {
@@ -308,10 +306,6 @@
                 opacity: 1;
             }
 
-            .label {
-                animation: none;
-                opacity: 0.75;
-            }
         }
 
         /* Responsive */
@@ -444,7 +438,6 @@
         <p>2/2 herringbone &middot; graphite</p>
         <p><span data-lay></span> &middot; seed <span data-seed></span></p>
         <p>Flatness <span data-flat></span></p>
-        <p>Folds <span data-folds></span></p>
         <p>Pick point <span data-pick></span></p>
     </div>
 
@@ -452,11 +445,6 @@
     <div class="container">
         <div class="hero">
             <h1 class="headline">A new era of textile manufacturing.</h1>
-            <ul class="label">
-                <li>Local</li>
-                <li>Made to order</li>
-            </ul>
-
             <div class="after-headline">
 
             <form class="waitlist-form" data-source="hanns-landing" onsubmit="handleSubmit(event)">
@@ -473,6 +461,11 @@
                 Thank you. We'll be in touch.
             </div>
 
+            <ul class="label">
+                <li>Local</li>
+                <li>Made to order</li>
+            </ul>
+
             </div>
         </div>
     </div>
@@ -488,7 +481,7 @@
             const box = document.querySelector('.cloth-readout'), cloth = document.querySelector('.wool-bg');
             if (!box || !cloth) return;
             const lay = box.querySelector('[data-lay]'), seed = box.querySelector('[data-seed]'), flat = box.querySelector('[data-flat]');
-            const folds = box.querySelector('[data-folds]'), pick = box.querySelector('[data-pick]');
+            const pick = box.querySelector('[data-pick]');
             const num = (v) => (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(1); // a true minus sign
             let latest = null, timer = 0;
             const show = () => {
@@ -496,8 +489,7 @@
                 lay.textContent = latest.lay;
                 seed.textContent = latest.seed;
                 flat.textContent = latest.flatness.toFixed(4);
-                folds.textContent = latest.folds;
-                pick.textContent = latest.pick ? num(latest.pick[0]) + ', ' + num(latest.pick[1]) : '';
+                pick.textContent = latest.pick ? latest.pick.map(num).join(', ') : '';
                 box.classList.add('on');
             };
             // at most about eight updates a second, always ending on the latest value
