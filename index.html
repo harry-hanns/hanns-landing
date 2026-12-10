@@ -71,6 +71,32 @@
             transition: opacity 0.3s ease;
         }
 
+        /* What the cloth is, read off the live render, under the Manifesto link */
+        .cloth-readout {
+            position: fixed;
+            top: 6.25rem;
+            right: 4.5rem;
+            z-index: 10;
+            text-align: right;
+            font-size: 0.6875rem;
+            line-height: 1.75;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            font-variant-numeric: tabular-nums;
+            color: var(--bone-white);
+            opacity: 0;
+            transition: opacity 1.4s ease-out 1.2s;
+            pointer-events: none;
+        }
+
+        .cloth-readout.on {
+            opacity: 0.75;
+        }
+
+        .cloth-readout p:first-child {
+            color: var(--chalk-beige);
+        }
+
         .nav-link:hover,
         .nav-link:focus-visible {
             opacity: 1;
@@ -385,6 +411,21 @@
                 transition: none;
             }
         }
+
+        @media (max-width: 768px) {
+            .cloth-readout {
+                top: 5rem;
+                right: 2.75rem;
+                font-size: 0.625rem;
+            }
+        }
+
+        /* phones on their side: no room above the line */
+        @media (max-height: 520px) {
+            .cloth-readout {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -402,6 +443,13 @@
         <div class="logo">hanns</div>
         <a class="nav-link" href="manifesto.html">Manifesto</a>
     </nav>
+
+    <div class="cloth-readout" aria-hidden="true">
+        <p>Milled worsted</p>
+        <p>2/2 herringbone &middot; graphite</p>
+        <p><span data-lay></span> &middot; seed <span data-seed></span></p>
+        <p>Flatness <span data-flat></span></p>
+    </div>
 
     <!-- Main content -->
     <div class="container">
@@ -433,11 +481,31 @@
     </div>
 
     <footer class="company">
-        <p>Brands, mills, makers and engineers: <a href="mailto:hello@hanns.ai">hello@hanns.ai</a></p>
+        <p>Brands, mills, engineers and roboticists: <a href="mailto:hello@hanns.ai">hello@hanns.ai</a></p>
         <p>Hanns Technologies Ltd · London · <a href="privacy.html">Privacy</a></p>
     </footer>
 
     <script>
+        // the readout appears only if the wool is drawn; flatness changes as the cloth is touched
+        (() => {
+            const box = document.querySelector('.cloth-readout'), cloth = document.querySelector('.wool-bg');
+            if (!box || !cloth) return;
+            const lay = box.querySelector('[data-lay]'), seed = box.querySelector('[data-seed]'), flat = box.querySelector('[data-flat]');
+            let latest = null, timer = 0;
+            const show = () => {
+                timer = 0;
+                lay.textContent = latest.lay;
+                seed.textContent = latest.seed;
+                flat.textContent = latest.flatness.toFixed(4);
+                box.classList.add('on');
+            };
+            // at most about eight updates a second, always ending on the latest value
+            cloth.addEventListener('cloth', (e) => {
+                latest = e.detail;
+                if (!timer) timer = setTimeout(show, box.classList.contains('on') ? 120 : 0);
+            });
+        })();
+
         // Google Apps Script Web App URL for form submission
         const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxTBOqH4RorO5FuSe4WwT5x2WTW1lYHHomn4xj-z-xNlJXbVFM4Fx621kJrD7DXc-Ce9A/exec';
 

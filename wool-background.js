@@ -519,19 +519,24 @@
     // oy: dent or lift, ox/oz: the weave dragged sideways. Each springs back to rest and spreads to its neighbours.
     const oy = new Float32Array(N), vy = new Float32Array(N), ox = new Float32Array(N), vx = new Float32Array(N);
     const oz = new Float32Array(N), vz = new Float32Array(N), yT = Float32Array.from(py), aoD = Float32Array.from(ao);
+    // flatness: the cloth's footprint over its true surface area (1 is a sheet lying perfectly flat).
+    // Reported to the page as a 'cloth' event on the canvas, with the lay and seed.
+    let flatSum = 0;
     function rebuild() {
+      flatSum = 0;
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const k = j * nx + i, l = i > 0 ? k - 1 : k, r = i < nx - 1 ? k + 1 : k, u = j > 0 ? k - nx : k, d = j < nz - 1 ? k + nx : k;
         const gx = gxB[k] + (oy[r] - oy[l]) / ((r - l) * st), gz = gzB[k] + (oy[d] - oy[u]) / (((d - u) / nx) * st);
         const nl = Math.hypot(gx, 1, gz), tl = Math.hypot(1, gx), bl = Math.hypot(1, gz);
         yT[k] = py[k] + oy[k];
         pos[k * 3] = px[k] + ox[k]; pos[k * 3 + 1] = yT[k]; pos[k * 3 + 2] = pz[k] + oz[k];
-        nor[k * 3] = -gx / nl; nor[k * 3 + 1] = 1 / nl; nor[k * 3 + 2] = -gz / nl;
+        nor[k * 3] = -gx / nl; nor[k * 3 + 1] = 1 / nl; nor[k * 3 + 2] = -gz / nl; flatSum += 1 / nl;
         const t0 = 1 / tl, t1 = gx / tl, b1 = gz / bl, b2 = 1 / bl;
         tan[k * 3] = t0 * cr; tan[k * 3 + 1] = t1 * cr - b1 * sr; tan[k * 3 + 2] = -b2 * sr;
         bit[k * 3] = t0 * sr; bit[k * 3 + 1] = t1 * sr + b1 * cr; bit[k * 3 + 2] = b2 * cr;
         aoD[k] = ao[k] * Math.max(0.6, Math.min(1.06, 1 + 0.09 * oy[k])); // dents sit in their own shade
       }
+      cvGL.dispatchEvent(new CustomEvent('cloth', { detail: { lay: LAY.replace('classic-', ''), seed: SEED, flatness: flatSum / N } }));
     }
     rebuild();
 
