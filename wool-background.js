@@ -702,6 +702,7 @@
   let sim = null, raf = 0, clock = 0;
   function frame() {
     raf = requestAnimationFrame(frame);
+    if (scrollY > H) return; // scrolled past it: nothing to draw
     clock += 1 / 60;
     sim.step(1 / 60, clock);
     sim.draw();

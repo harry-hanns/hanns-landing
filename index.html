@@ -3,7 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hanns - Made to Order Fashion. Powered by Robotics.</title>
+    <title>Hanns</title>
+    <meta name="description" content="A new era of textile manufacturing.">
+    <script>
+        // PROTOTYPE: pick the opening with ?hero=eras|steps|shift
+        (function () {
+            var h = new URLSearchParams(location.search).get('hero');
+            document.documentElement.dataset.hero = ['eras', 'steps', 'shift'].indexOf(h) >= 0 ? h : 'eras';
+        })();
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * {
@@ -123,6 +131,15 @@
         .logo::after {
             content: '.';
             color: var(--bracken-brown);
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
         }
 
         /* Main container */
@@ -280,35 +297,139 @@
             to { opacity: 1; }
         }
 
-        /* Ticker */
-        .ticker {
+        /* The shifts: each stage of making that machines took over, and the one still open */
+        .shifts {
+            list-style: none;
+            display: inline-grid;
+            grid-template-columns: auto auto;
+            column-gap: 2.5rem;
+            row-gap: 0.35rem;
+            text-align: left;
+            font-size: clamp(1.6rem, 4vw, 3rem);
+            font-weight: 300;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            margin-bottom: 2.5rem;
+        }
+
+        .shifts li {
+            display: contents;
+        }
+
+        .shifts .year {
+            font-variant-numeric: tabular-nums;
+            color: var(--bone-white);
+            opacity: 0.55;
+        }
+
+        .shifts .stage {
+            color: var(--chalk-beige);
+        }
+
+        .shifts .year,
+        .shifts .stage {
+            opacity: 0;
+            animation: shiftIn 0.9s ease-out forwards;
+        }
+
+        .shifts li:nth-child(1) span { animation-delay: 0.3s; }
+        .shifts li:nth-child(2) span { animation-delay: 0.9s; }
+        .shifts li:nth-child(3) span { animation-delay: 1.5s; }
+        .shifts li:nth-child(4) span { animation-delay: 2.1s; }
+        .shifts li:nth-child(5) span { animation-delay: 3.0s; }
+
+        .shifts .year { --to: 0.55; }
+        .shifts .stage { --to: 1; }
+
+        @keyframes shiftIn {
+            to { opacity: var(--to); }
+        }
+
+        /* PROTOTYPE: show one opening at a time */
+        .hero-v { display: none; }
+        html[data-hero="eras"] .hero-v[data-v="eras"],
+        html[data-hero="steps"] .hero-v[data-v="steps"] { display: inline-grid; }
+        html[data-hero="shift"] .hero-v[data-v="shift"] { display: block; }
+
+        .shift-line {
+            font-size: clamp(2.5rem, 7vw, 5.5rem);
+            font-weight: 400;
+            letter-spacing: -0.035em;
+            line-height: 1;
+            margin-bottom: 2rem;
+            opacity: 0;
+            animation: fadeIn 1.6s ease-out 0.4s forwards;
+        }
+
+        /* the open one: no year yet, just the space for it */
+        .shifts .open .year::before {
+            content: '';
+            display: inline-block;
+            width: 2.6em;
+            border-bottom: 1px solid currentColor;
+            vertical-align: 0.15em;
+        }
+
+        .shifts .open .stage {
+            font-weight: 500;
+        }
+
+        .lede {
+            font-size: 1.1rem;
+            color: var(--bone-white);
+            margin-bottom: 2.5rem;
+            font-weight: 300;
+            letter-spacing: 0.01em;
+            opacity: 0;
+            animation: fadeIn 1s ease-out 3.6s forwards;
+        }
+
+        .after-shifts {
+            opacity: 0;
+            animation: fadeIn 1s ease-out 3.9s forwards;
+        }
+
+        .manifesto-link {
+            display: inline-block;
+            color: var(--bone-white);
+            font-size: 0.9rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(243, 239, 234, 0.35);
+            padding-bottom: 0.2rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .manifesto-link:hover,
+        .manifesto-link:focus-visible {
+            border-color: var(--chalk-beige);
+            outline: none;
+        }
+
+        .company {
             position: fixed;
             bottom: 2rem;
             left: 0;
             width: 100%;
-            overflow: hidden;
+            text-align: center;
+            padding: 0 1.5rem;
             z-index: 10;
-            opacity: 0.5;
-        }
-
-        .ticker-content {
-            display: flex;
-            animation: scroll 30s linear infinite;
-            white-space: nowrap;
-        }
-
-        .ticker-item {
-            padding: 0 3rem;
-            color: var(--bone-white);
-            font-size: 0.9rem;
+            font-size: 0.75rem;
             letter-spacing: 0.05em;
-            text-transform: uppercase;
-            font-weight: 400;
+            color: var(--bone-white);
+            opacity: 0.45;
         }
 
-        @keyframes scroll {
-            from { transform: translateX(0); }
-            to { transform: translateX(-50%); }
+        @media (prefers-reduced-motion: reduce) {
+            .shifts .year,
+            .shifts .stage,
+            .shift-line,
+            .lede,
+            .after-shifts {
+                animation: none;
+                opacity: var(--to, 1);
+            }
         }
 
         /* Responsive */
@@ -462,55 +583,49 @@
     <!-- Main content -->
     <div class="container">
         <div class="hero">
-            <h1 class="tagline">
-                <span class="highlight">Made to order</span> fashion
-                <span class="tech">POWERED BY ROBOTICS</span>
-            </h1>
-            
-            <p class="description">
-                Where craftsmanship meets precision automation.
-                <br>
-                The future of sustainable, personalized fashion.
-            </p>
+            <h1 class="visually-hidden">Hanns: a new era of textile manufacturing</h1>
+            <!-- PROTOTYPE: three openings to compare with ?hero=eras|steps|shift; the PR keeps one -->
+            <ol class="shifts hero-v" data-v="eras" aria-label="Where clothes have been made, and what comes next">
+                <li><span class="year">1100</span><span class="stage">Guild</span></li>
+                <li><span class="year">1760</span><span class="stage">Mill</span></li>
+                <li><span class="year">1900</span><span class="stage">Factory</span></li>
+                <li><span class="year">1970</span><span class="stage">Offshore</span></li>
+                <li class="open"><span class="year" aria-label="next"></span><span class="stage"></span></li>
+            </ol>
+            <ol class="shifts hero-v" data-v="steps" aria-label="Stages of making that machines took over, and what comes next">
+                <li><span class="year">1764</span><span class="stage">Spinning</span></li>
+                <li><span class="year">1785</span><span class="stage">Weaving</span></li>
+                <li><span class="year">1846</span><span class="stage">Sewing</span></li>
+                <li><span class="year">1969</span><span class="stage">Cutting</span></li>
+                <li class="open"><span class="year" aria-label="next"></span><span class="stage"></span></li>
+            </ol>
+            <p class="shift-line hero-v" data-v="shift">The twelfth shift.</p>
+
+            <p class="lede">A new era of textile manufacturing.</p>
+
+            <div class="after-shifts">
 
             <form class="waitlist-form" onsubmit="handleSubmit(event)">
                 <input 
                     type="email" 
                     class="email-input" 
-                    placeholder="Enter your email" 
+                    placeholder="Email" aria-label="Email" 
                     required
                     pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
                 />
-                <button type="submit" class="submit-btn">JOIN WAITLIST</button>
+                <button type="submit" class="submit-btn">HEAR FIRST</button>
             </form>
 
             <div class="status" id="status" style="display: none;">
-                Welcome to the future of fashion.
+                Thank you. We'll be in touch.
+            </div>
+
+            <a class="manifesto-link" href="manifesto.html">Read the manifesto</a>
             </div>
         </div>
     </div>
 
-    <!-- Ticker -->
-    <div class="ticker">
-        <div class="ticker-content">
-            <span class="ticker-item">Zero Waste</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Made to Order</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Precision Crafted</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Sustainably Automated</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Zero Waste</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Made to Order</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Precision Crafted</span>
-            <span class="ticker-item">•</span>
-            <span class="ticker-item">Sustainably Automated</span>
-            <span class="ticker-item">•</span>
-        </div>
-    </div>
+    <p class="company">Hanns Technologies Ltd · Company no. 16774072 · London</p>
 
     <script>
         // Google Apps Script Web App URL for form submission
@@ -538,7 +653,7 @@
             const button = event.target.querySelector('.submit-btn');
             
             // Update UI to show loading
-            button.textContent = 'JOINING...';
+            button.textContent = 'SENDING...';
             button.disabled = true;
             
             try {
@@ -562,8 +677,8 @@
                 
                 // Show success message
                 status.style.display = 'block';
-                status.textContent = `Welcome to the future of fashion. We'll be in touch.`;
-                button.textContent = 'JOINED';
+                status.textContent = `Thank you. We'll be in touch.`;
+                button.textContent = 'THANK YOU';
                 button.style.background = 'var(--lichen-green)';
                 button.style.color = 'var(--chalk-beige)';
                 event.target.querySelector('.email-input').value = '';
@@ -578,7 +693,7 @@
                 
                 // Reset after a delay
                 setTimeout(() => {
-                    button.textContent = 'JOIN WAITLIST';
+                    button.textContent = 'HEAR FIRST';
                     button.style.background = '';
                     button.style.color = '';
                     button.disabled = false;
@@ -590,7 +705,7 @@
                 status.style.display = 'block';
                 status.textContent = 'Something went wrong. Please try again.';
                 status.style.color = 'var(--russet-plum)';
-                button.textContent = 'JOIN WAITLIST';
+                button.textContent = 'HEAR FIRST';
                 button.disabled = false;
                 
                 setTimeout(() => {
@@ -602,8 +717,8 @@
 
         // Add subtle animation to tagline on load
         window.addEventListener('load', () => {
-            const tagline = document.querySelector('.tagline');
-            tagline.style.animation = 'fadeInUp 1s ease-out';
+            const hero = document.querySelector('.hero');
+            if (hero) hero.style.animation = 'fadeInUp 1s ease-out';
         });
     </script>
     <script src="wool-background.js" defer></script>
