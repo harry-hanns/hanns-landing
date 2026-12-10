@@ -872,9 +872,11 @@
     sim.step(1 / 60, clock);
     sim.draw(stepFade());
   }
-  // Safari paints the strip behind the status bar (and any overscroll) in the page's own colour, which was
-  // lighter and warmer than the cloth and boxed it in. Give the page the colour of the cloth's top edge, read
-  // from this render, so the cloth runs on into the bar without a seam.
+  // Safari paints the strip behind the status bar and its toolbar (and any overscroll) in the page's own colour,
+  // which is lighter and warmer than the cloth and boxed it in. Give the page the colour of the cloth's top edge,
+  // read from this render, so the cloth runs on into the bars without a seam. Safari has taken that colour from
+  // different places over the years (theme-color, the root background, now the body or a fixed element at the
+  // edge), so it goes on all of them.
   function tintBars() {
     try {
       const c = document.createElement('canvas'); c.width = 64; c.height = 128;
@@ -885,6 +887,8 @@
       for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
       const hex = '#' + s.map((v) => Math.round(v / (d.length / 4)).toString(16).padStart(2, '0')).join('');
       document.documentElement.style.backgroundColor = hex;
+      if (cvGL.hasAttribute('data-tint-page')) document.body.style.backgroundColor = hex;   // one-screen pages only: elsewhere the body is the reading ground
+      cvGL.style.backgroundColor = hex;
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.content = hex;
     } catch (e) { /* leave the page's own colour */ }
@@ -903,7 +907,8 @@
       return;
     }
     raf = requestAnimationFrame(frame);
-    setTimeout(tintBars, 800);   // once the first frames have settled
+    requestAnimationFrame(() => requestAnimationFrame(tintBars));   // as soon as the first frame is drawn,
+    setTimeout(tintBars, 800);                                       // and again once the first frames have settled
   }
   document.addEventListener('visibilitychange', () => {
     cancelAnimationFrame(raf);
