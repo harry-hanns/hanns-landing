@@ -877,8 +877,9 @@
   // bars. So the bars are given the colour of the cloth where it meets them, read from this render, the top
   // bar the top edge and the bottom bar the bottom edge of the screen. Safari has taken that colour from
   // different places over the years (theme-color, the root background, the body, and now a fixed element
-  // touching each edge), so it goes on all of them. The edge strips are 1px of exactly the cloth's colour
-  // there, so they can't be seen, and they are made anew each time so Safari reads them again.
+  // touching each edge), so it goes on all of them. Safari looks about 4px in from each edge, so the strips
+  // are 12px tall, at 12% opacity: it reads the strip's background colour, which is exactly the cloth's
+  // there, while on the page the strip all but vanishes. They are made anew each time so Safari reads them again.
   function tintBars() {
     try {
       const c = document.createElement('canvas'); c.width = 64; c.height = 128;
@@ -892,7 +893,8 @@
       };
       // the canvas is taller than the screen on a phone (it reaches under the toolbar), so find the screen's bottom in it
       const bottomRow = Math.max(0, Math.min(126, Math.round((innerHeight / (cvGL.clientHeight || innerHeight)) * 128) - 2));
-      const top = edge(0), bottom = edge(bottomRow);
+      const top = edge(0), bottom = edge(bottomRow), blank = '#' + P.peat.map((v) => v.toString(16).padStart(2, '0')).join('');
+      if (top === blank) { setTimeout(tintBars, 250); return; }   // nothing drawn yet: try again shortly
       document.documentElement.style.backgroundColor = top;
       cvGL.style.backgroundColor = top;
       const meta = document.querySelector('meta[name="theme-color"]');
@@ -904,7 +906,7 @@
         document.querySelector(`[data-bar-tint="${where}"]`)?.remove();
         const strip = document.createElement('div');
         strip.dataset.barTint = where; strip.setAttribute('aria-hidden', 'true');
-        strip.style.cssText = `position:fixed;left:0;right:0;${where}:0;height:1px;background:${hex};pointer-events:none;z-index:200`;
+        strip.style.cssText = `position:fixed;left:0;right:0;${where}:0;height:12px;background:${hex};opacity:0.12;pointer-events:none;z-index:200`;
         document.body.appendChild(strip);
       }
     } catch (e) { /* leave the page's own colour */ }
