@@ -31,7 +31,7 @@
             --bracken-brown: #8c5f3e;
             --lichen-green: #7d8b6f;
             --russet-plum: #8b5147;
-            --russet-light: #e98a79;   /* russet plum lifted to read on the dark cloth: 4.5:1 at its brightest */
+            --rose-clay: #d8a6a1;   /* brand accent 4; 5.3:1 against the brightest cloth */
             --overcast-blue: #a9b6c3;
             --bone-white: #e8e5e1;
         }
@@ -86,7 +86,7 @@
             letter-spacing: 0.16em;
             text-transform: uppercase;
             font-variant-numeric: tabular-nums;
-            color: var(--russet-light);
+            color: var(--rose-clay);
             opacity: 0;
             transition: opacity 1.4s ease-out 1.2s;
             pointer-events: none;
@@ -242,6 +242,13 @@
             color: var(--chalk-beige);
             opacity: 0;
             animation: fadeIn 1.6s ease-out 0.3s forwards;
+        }
+
+        /* pressing and dragging the cloth should move the cloth, not select the words over it */
+        .headline,
+        .label {
+            -webkit-user-select: none;
+            user-select: none;
         }
 
         /* Two words under the line, set like a woven label; the dot is the logo's */
