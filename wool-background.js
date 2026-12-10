@@ -277,6 +277,7 @@
   const F_POST = `#version 300 es
   precision highp float;
   uniform sampler2D uScene; uniform vec2 uRes; uniform float uMaxR; uniform vec3 uBg; uniform float uSeed;
+  uniform vec4 uQuiet; uniform float uQuietK;
   out vec4 o;
   float h(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
   void main() {
@@ -299,6 +300,7 @@
     vec3 c = acc / ws;
     vec2 q = uv - 0.5;
     c *= 1.0 - 0.42 * smoothstep(0.55, 0.0, length(q * vec2(1.0, 1.7)));   // quiet behind the headline
+    c *= 1.0 - uQuietK * smoothstep(1.0, 0.0, length((uv - uQuiet.xy) / uQuiet.zw));  // and behind the material readout
     c *= 1.0 - 0.55 * smoothstep(0.35, 0.85, length(q * vec2(1.1, 1.0)));  // lens vignette
     c = mix(c, uBg, smoothstep(0.62, 0.95, length(q * vec2(0.95, 1.1))));  // edges into the page
     c += (h(gl_FragCoord.xy + uSeed) - 0.5) * 0.028;                        // film grain
@@ -326,7 +328,7 @@
     return {
       cloth: prog(T_VS, F_FS, shared.concat(['uNH', 'uHair', 'uFleck', 'uFib'])),
       fuzz: prog(T_VS, F_FUZZ, shared.concat(['uFib', 'uLayerT', 'uBend'])),
-      post: prog(F_POST_VS, F_POST, ['uScene', 'uRes', 'uMaxR', 'uBg', 'uSeed']),
+      post: prog(F_POST_VS, F_POST, ['uScene', 'uRes', 'uMaxR', 'uBg', 'uSeed', 'uQuiet', 'uQuietK']),
       tex, texMs: Math.round(performance.now() - t0), bufs: [], vao: null, fbo: null, fboTex: null, fboDepth: null, emptyVao: gl.createVertexArray(),
     };
   }
@@ -776,17 +778,36 @@
       gl.uniform2f(Q.u.uRes, CW, CH); gl.uniform1f(Q.u.uMaxR, (small ? 7 : 11) * dpr);
       gl.uniform3fv(Q.u.uBg, bgCol);
       gl.uniform1f(Q.u.uSeed, (frameNo * 7.13) % 100);
+      gl.uniform4f(Q.u.uQuiet, quiet.x, quiet.y, quiet.rx, quiet.ry); gl.uniform1f(Q.u.uQuietK, quiet.k);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
     }
     return { step, draw };
   }
 
+  // ---------- a quiet patch behind the page's small print ----------
+  // The cloth is darkened a little behind the headline; the element marked data-cloth-quiet (the material
+  // readout) gets the same, a soft oval that follows where the element actually sits and fades away when it
+  // is hidden (on phones, or where the screen is too short for it).
+  const quietEl = document.querySelector('[data-cloth-quiet]');
+  const quiet = { x: 0.85, y: 0.12, rx: 0.2, ry: 0.1, k: 0, kT: 0 };
+  function placeQuiet() {
+    if (!quietEl) return;
+    const r = quietEl.getBoundingClientRect(), s = getComputedStyle(quietEl);
+    const shown = r.width > 0 && s.display !== 'none' && s.visibility !== 'hidden';
+    quiet.kT = shown ? 0.4 : 0;
+    if (!shown) return;
+    quiet.x = (r.left + r.width / 2) / W; quiet.y = 1 - (r.top + r.height / 2) / H;
+    quiet.rx = (r.width / 2 + 110) / W; quiet.ry = (r.height / 2 + 80) / H;
+  }
+
   // ---------- run ----------
-  let sim = null, raf = 0, clock = 0;
+  let sim = null, raf = 0, clock = 0, tick = 0;
   function frame() {
     raf = requestAnimationFrame(frame);
     if (scrollY > H) return; // scrolled past it: nothing to draw
+    if (tick++ % 30 === 0) placeQuiet();
+    quiet.k += (quiet.kT - quiet.k) * 0.04;
     clock += 1 / 60;
     sim.step(1 / 60, clock);
     sim.draw();
@@ -816,6 +837,7 @@
     document.documentElement.classList.add('wool-on');
     if (reduceMotion) {
       for (let i = 0; i < 240; i++) sim.step(1 / 60, i / 60);
+      placeQuiet(); quiet.k = quiet.kT;
       sim.draw(true);
       tintBars();
       return;
