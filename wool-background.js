@@ -52,6 +52,14 @@
     addEventListener('scroll', () => { if (!free() && scrollY !== RUNWAY) settleSoon(60); }, { passive: true });
     if (vv) vv.addEventListener('resize', () => { if (!zoomed()) settleSoon(250); });   // zoomed back out
     document.addEventListener('focusout', () => settleSoon(300));
+    // at normal size a one-finger drag is for the cloth, so it mustn't scroll the page. This used to be CSS
+    // (touch-action: pinch-zoom), but that also stopped Safari moving around a zoomed-in page, which pinned the
+    // view to the top left. Two fingers (a pinch), any drag once zoomed in, and drags in the form all pass.
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1 || zoomed()) return;
+      if (e.target.closest && e.target.closest('input, textarea, select, button, a')) return;
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
     addEventListener('orientationchange', () => settleSoon(300));
   }
   const size = () => [cvGL.clientWidth || innerWidth, cvGL.clientHeight || innerHeight];
