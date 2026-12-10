@@ -31,7 +31,7 @@
             --bracken-brown: #8c5f3e;
             --lichen-green: #7d8b6f;
             --russet-plum: #8b5147;
-            --rose-clay: #d8a6a1;   /* brand accent 4; 5.3:1 against the brightest cloth */
+            --bracken-light: #c69e7c;   /* the logo's brown, lifted to 4.6:1 against the brightest cloth */
             --overcast-blue: #a9b6c3;
             --bone-white: #e8e5e1;
         }
@@ -86,7 +86,7 @@
             letter-spacing: 0.14em;
             text-transform: uppercase;
             font-variant-numeric: tabular-nums;
-            color: var(--rose-clay);
+            color: var(--bracken-light);
             opacity: 0;
             transition: opacity 1.4s ease-out 1.2s;
             pointer-events: none;
@@ -499,6 +499,8 @@
             if (!box || !cloth) return;
             const lay = box.querySelector('[data-lay]'), flat = box.querySelector('[data-flat]');
             const cursor = box.querySelector('[data-cursor]');
+            // with reduced motion the cloth is a still picture and does not answer a touch, so don't invite one
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) cursor.hidden = true;
             const num = (v) => (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(1); // a true minus sign
             let latest = null, timer = 0;
             const show = () => {
