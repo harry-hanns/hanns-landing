@@ -175,7 +175,10 @@
   uniform vec3 uEye; uniform vec3 uL; uniform vec3 uKeyCol; uniform vec3 uFill; uniform float uFocus; uniform float uFocusRange;
   uniform sampler2D uAlb; uniform float uAvgLift;
   out vec4 outColor;
-  float coc() { return clamp(abs(length(uEye - vP) - uFocus) / uFocusRange, 0.0, 1.0); }
+  float coc() {                                 // wide sharp band, a touch soft up close, falling away quickly into the distance
+    float dd = length(uEye - vP) - uFocus;
+    return dd > 0.0 ? smoothstep(10.0, 10.0 + uFocusRange, dd) : 0.6 * smoothstep(10.0, 30.0, -dd);
+  }
   ` + F_NOISE + `
   vec3 heather(vec3 c) {                       // tonal blotches and fibre-scale speckle, as in dyed wool
     float mott = fbm(vUv / 70.0), mid = fbm(vUv / 14.0 + 3.7), speck = vnoise(vUv * 2.3 + 5.1);
@@ -246,10 +249,13 @@
     float r0 = c0.a * uMaxR;
     vec3 acc = c0.rgb; float ws = 1.0;
     if (r0 > 0.5) {                                 // depth of field: gather over a disc sized by the blur
+      // each tap reads a softened level matched to the gap between taps, and the pattern turns per pixel,
+      // so stripes blur smoothly instead of leaving ghosted copies
+      float lod = log2(max(1.0, r0 * 0.28)), a0 = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))));
       for (int i = 1; i <= 40; i++) {
         float fi = float(i), r = sqrt(fi / 40.0) * r0;
-        vec2 off = vec2(cos(fi * 2.39996), sin(fi * 2.39996)) * r;
-        vec4 s = texture(uScene, uv + off / uRes);
+        vec2 off = vec2(cos(fi * 2.39996 + a0), sin(fi * 2.39996 + a0)) * r;
+        vec4 s = textureLod(uScene, uv + off / uRes, lod);
         float w = clamp(s.a * uMaxR - r + 1.0, 0.0, 1.0);
         acc += s.rgb * w; ws += w;
       }
@@ -300,8 +306,8 @@
     if (FGL.fbo) { gl.deleteFramebuffer(FGL.fbo); gl.deleteTexture(FGL.fboTex); gl.deleteRenderbuffer(FGL.fboDepth); }
     FGL.fboTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, FGL.fboTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, CW, CH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texStorage2D(gl.TEXTURE_2D, 1 + Math.floor(Math.log2(Math.max(CW, CH))), gl.RGBA8, CW, CH);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     FGL.fboDepth = gl.createRenderbuffer();
     gl.bindRenderbuffer(gl.RENDERBUFFER, FGL.fboDepth);
@@ -635,7 +641,7 @@
       gl.uniformMatrix4fv(u.uVP, false, VP);
       gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uL, L);
       gl.uniform3fv(u.uKeyCol, keyCol); gl.uniform3fv(u.uFill, fillCol);
-      gl.uniform1f(u.uFocus, focus); gl.uniform1f(u.uFocusRange, 30);
+      gl.uniform1f(u.uFocus, focus); gl.uniform1f(u.uFocusRange, 26);
       gl.uniform1f(u.uAvgLift, cw.avgLift);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FGL.tex.alb); gl.uniform1i(u.uAlb, 0);
     }
@@ -682,7 +688,7 @@
       gl.viewport(0, 0, CW, CH);
       gl.bindVertexArray(FGL.emptyVao);
       const Q = FGL.post; gl.useProgram(Q.p);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FGL.fboTex); gl.uniform1i(Q.u.uScene, 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FGL.fboTex); gl.generateMipmap(gl.TEXTURE_2D); gl.uniform1i(Q.u.uScene, 0);
       gl.uniform2f(Q.u.uRes, CW, CH); gl.uniform1f(Q.u.uMaxR, (small ? 7 : 11) * dpr);
       gl.uniform3fv(Q.u.uBg, bgCol);
       gl.uniform1f(Q.u.uSeed, (frameNo * 7.13) % 100);
