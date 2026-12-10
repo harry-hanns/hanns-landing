@@ -578,6 +578,33 @@
             .corner-mark.tr, .corner-mark.br { right: 14px; }
         }
 
+        /* iPhone and iPad (wool-background.js sets html.runway, and --rw): Safari shows the page under its
+           status bar and toolbar only where the document itself runs on under them, so the page is --rw
+           taller above and below the screen and starts scrolled down by --rw. The cloth covers all of it;
+           the nav and corner marks sit on the screen part instead of being pinned (anything pinned to an
+           edge makes Safari's bar a flat colour). Drags don't move the page; pinch-zoom still works. */
+        html.runway body {
+            min-height: calc(100svh + 2 * var(--rw));
+            padding: var(--rw) 0;
+            touch-action: pinch-zoom;
+        }
+
+        html.runway .wool-bg {
+            position: absolute;
+            height: 100%;
+        }
+
+        html.runway nav {
+            position: absolute;
+            top: var(--rw);
+        }
+
+        html.runway .corner-marks {
+            position: absolute;
+            top: var(--rw);
+            height: 100svh;
+        }
+
         /* Wool background (wool-background.js). The page keeps its own background until the
            wool is ready, and for good if the browser has no WebGL2. */
         .wool-bg {

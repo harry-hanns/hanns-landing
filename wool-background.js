@@ -24,14 +24,29 @@
   // ---------- viewport and pointer ----------
   // the canvas's own size: on a phone it is the screen with the browser bars hidden (100lvh), so the cloth
   // runs on behind Safari's toolbar rather than stopping at the visible window
+  // iPhone and iPad Safari (iOS 26 on) never draws anything pinned to the screen under its status bar or its
+  // toolbar: it paints them a flat colour. It shows the page through them only where the document itself runs
+  // on under them. So on iOS the home page (data-tint-page) gets a runway: the page is RUNWAY px taller above
+  // and below the screen, the cloth covers all of it, and the page is scrolled down by RUNWAY on load, so there
+  // is cloth under both bars. Dragging doesn't move the page (pinch-zoom still works); see html.runway in the
+  // page's CSS. ?runway forces it, for testing on a desktop.
+  const RUNWAY = cvGL.hasAttribute('data-tint-page') && (CSS.supports('-webkit-touch-callout', 'none') || new URLSearchParams(location.search).has('runway')) ? 120 : 0;
+  const toRunway = () => { if (RUNWAY) scrollTo(0, RUNWAY); };
+  if (RUNWAY) {
+    document.documentElement.classList.add('runway');
+    document.documentElement.style.setProperty('--rw', RUNWAY + 'px');
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    toRunway(); addEventListener('load', toRunway);
+  }
   const size = () => [cvGL.clientWidth || innerWidth, cvGL.clientHeight || innerHeight];
   let [W, H] = size(), small = W < 768;
   const ptr = { x: -1e4, y: -1e4, t: -1e4, down: false };
-  addEventListener('pointermove', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now(); }, { passive: true });
+  const onCloth = (e) => { const r = cvGL.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.t = performance.now(); };
+  addEventListener('pointermove', onCloth, { passive: true });
   // a press counts only when it starts on the cloth, not on the form or a link
   addEventListener('pointerdown', (e) => {
     if (e.target.closest && e.target.closest('a, button, input, label, form, select, textarea')) return;
-    ptr.down = true; ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now();
+    ptr.down = true; onCloth(e);
   }, { passive: true });
   const lift = () => { ptr.down = false; };
   addEventListener('pointerup', lift, { passive: true }); addEventListener('pointercancel', lift, { passive: true }); addEventListener('blur', lift);
@@ -823,11 +838,11 @@
   const quiet = { x: 0.85, y: 0.12, rx: 0.2, ry: 0.1, k: 0, kT: 0 };
   function placeQuiet() {
     if (!quietEl) return;
-    const r = quietEl.getBoundingClientRect(), s = getComputedStyle(quietEl);
+    const r = quietEl.getBoundingClientRect(), c = cvGL.getBoundingClientRect(), s = getComputedStyle(quietEl);
     const shown = r.width > 0 && s.display !== 'none' && s.visibility !== 'hidden';
     quiet.kT = shown ? 0.4 : 0;
     if (!shown) return;
-    quiet.x = (r.left + r.width / 2) / W; quiet.y = 1 - (r.top + r.height / 2) / H;
+    quiet.x = (r.left - c.left + r.width / 2) / W; quiet.y = 1 - (r.top - c.top + r.height / 2) / H;
     quiet.rx = (r.width / 2 + 110) / W; quiet.ry = (r.height / 2 + 80) / H;
   }
 
@@ -872,14 +887,10 @@
     sim.step(1 / 60, clock);
     sim.draw(stepFade());
   }
-  // Safari paints the strip behind the status bar and the toolbar (and any overscroll) in a flat colour of its
-  // own choosing, and the cloth can't be drawn there: iOS 26 Safari clips the page to the space between its
-  // bars. So the bars are given the colour of the cloth where it meets them, read from this render, the top
-  // bar the top edge and the bottom bar the bottom edge of the screen. Safari has taken that colour from
-  // different places over the years (theme-color, the root background, the body, and now a fixed element
-  // touching each edge), so it goes on all of them. Safari looks about 4px in from each edge, so the strips
-  // are 12px tall, at 12% opacity: it reads the strip's background colour, which is exactly the cloth's
-  // there, while on the page the strip all but vanishes. They are made anew each time so Safari reads them again.
+  // Where the browser paints its own bars (and any overscroll) a flat colour, give it the colour of the cloth's
+  // top edge, read from this render, so the cloth runs on into them without a seam. Browsers have taken that
+  // colour from different places (theme-color, the root background, the body), so it goes on all of them. On
+  // iOS the runway above shows the cloth itself under the bars; this is the fallback at the very top.
   function tintBars() {
     try {
       const c = document.createElement('canvas'); c.width = 64; c.height = 128;
@@ -891,24 +902,14 @@
         for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
         return '#' + s.map((v) => Math.round(v / (d.length / 4)).toString(16).padStart(2, '0')).join('');
       };
-      // the canvas is taller than the screen on a phone (it reaches under the toolbar), so find the screen's bottom in it
-      const bottomRow = Math.max(0, Math.min(126, Math.round((innerHeight / (cvGL.clientHeight || innerHeight)) * 128) - 2));
-      const top = edge(0), bottom = edge(bottomRow), blank = '#' + P.peat.map((v) => v.toString(16).padStart(2, '0')).join('');
+      const top = edge(0), blank = '#' + P.peat.map((v) => v.toString(16).padStart(2, '0')).join('');
       if (top === blank) { setTimeout(tintBars, 250); return; }   // nothing drawn yet: try again shortly
       document.documentElement.style.backgroundColor = top;
       cvGL.style.backgroundColor = top;
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.content = top;
-      // one-screen pages only: elsewhere the body is the reading ground, and the bars should follow the page
-      if (!cvGL.hasAttribute('data-tint-page')) return;
-      document.body.style.backgroundColor = top;
-      for (const [where, hex] of [['top', top], ['bottom', bottom]]) {
-        document.querySelector(`[data-bar-tint="${where}"]`)?.remove();
-        const strip = document.createElement('div');
-        strip.dataset.barTint = where; strip.setAttribute('aria-hidden', 'true');
-        strip.style.cssText = `position:fixed;left:0;right:0;${where}:0;height:12px;background:${hex};opacity:0.12;pointer-events:none;z-index:200`;
-        document.body.appendChild(strip);
-      }
+      // one-screen pages only: elsewhere the body is the reading ground
+      if (cvGL.hasAttribute('data-tint-page')) document.body.style.backgroundColor = top;
     } catch (e) { /* leave the page's own colour */ }
   }
   function start() {
@@ -925,7 +926,7 @@
       return;
     }
     raf = requestAnimationFrame(frame);
-    requestAnimationFrame(() => requestAnimationFrame(tintBars));   // as soon as the first frame is drawn,
+    requestAnimationFrame(() => { toRunway(); requestAnimationFrame(tintBars); });   // as soon as the first frame is drawn,
     setTimeout(tintBars, 800);                                       // and again once the first frames have settled
   }
   document.addEventListener('visibilitychange', () => {
