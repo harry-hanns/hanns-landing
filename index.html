@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -23,22 +23,45 @@
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "Hanns Technologies Ltd",
-        "alternateName": "hanns",
-        "url": "https://hanns.ai/",
-        "logo": "https://hanns.ai/apple-touch-icon.png",
-        "description": "Robots that handle fabric, for local, made-to-order textile manufacturing.",
-        "email": "hello@hanns.ai",
-        "address": {
-            "@type": "PostalAddress",
-            "streetAddress": "21 Oxford Street",
-            "addressLocality": "Eddington",
-            "postalCode": "RG17 0EU",
-            "addressCountry": "GB"
-        }
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": "https://hanns.ai/#website",
+                "name": "hanns",
+                "alternateName": ["Hanns", "hanns.ai"],
+                "url": "https://hanns.ai/",
+                "inLanguage": "en-GB",
+                "publisher": { "@id": "https://hanns.ai/#organization" }
+            },
+            {
+                "@type": "Organization",
+                "@id": "https://hanns.ai/#organization",
+                "name": "Hanns",
+                "legalName": "Hanns Technologies Ltd",
+                "alternateName": "hanns",
+                "url": "https://hanns.ai/",
+                "logo": "https://hanns.ai/apple-touch-icon.png",
+                "description": "Robots that handle fabric, for local, made-to-order textile manufacturing.",
+                "email": "hello@hanns.ai",
+                "identifier": {
+                    "@type": "PropertyValue",
+                    "propertyID": "Companies House company number",
+                    "value": "16774072"
+                },
+                "address": {
+                    "@type": "PostalAddress",
+                    "streetAddress": "21 Oxford Street",
+                    "addressLocality": "Eddington",
+                    "postalCode": "RG17 0EU",
+                    "addressCountry": "GB"
+                }
+            }
+        ]
     }
     </script>
+    <!-- the typeface: open the connections to both Google Fonts hosts before the stylesheet asks for them -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
     <style>
         * {
