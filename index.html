@@ -2,6 +2,9 @@
 <html lang="en-GB">
 <head>
     <meta charset="UTF-8">
+    <!-- Only this site, Google Fonts and the waitlist script may load or receive anything -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'self'; base-uri 'self'; object-src 'none'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>hanns · A new era of textile manufacturing</title>
     <meta name="description" content="Hanns builds robots that handle fabric, for local, made-to-order textile manufacturing. A new era of textile manufacturing, from London.">
@@ -760,6 +763,8 @@
                     placeholder="your email" aria-label="Email" 
                     required
                 />
+                <!-- honeypot: hidden from people, filled by bots; the waitlist script ignores sign-ups that fill it -->
+                <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><input type="text" class="hp" tabindex="-1" autocomplete="off"></div>
                 <button type="submit" class="submit-btn">Join us <span aria-hidden="true">&rarr;</span></button>
                 <div class="status" id="status" role="status"></div>
             </form>
@@ -879,7 +884,8 @@
                         email: email,
                         timestamp: new Date().toISOString(),
                         source: event.target.dataset.source || 'hanns-landing',
-                        userAgent: navigator.userAgent
+                        userAgent: navigator.userAgent,
+                        website: event.target.querySelector('.hp').value
                     })
                 });
                 

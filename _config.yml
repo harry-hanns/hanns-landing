@@ -1,0 +1,5 @@
+# GitHub Pages builds this repo with Jekyll. Keep repo-only files off hanns.ai.
+exclude:
+  - CLAUDE.md
+  - README.md
+  - tools
